@@ -48,6 +48,7 @@ jobs:
           & $iscc "/DMyAppVersion=$env:VERSION" installer\nimbo.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC falló" }
       - name: Probar el instalador (instalar, ejecutar, desinstalar en silencio)
+        timeout-minutes: 5
         shell: pwsh
         run: |
           $setup = "dist\Nimbo-Setup-$env:VERSION.exe"
@@ -56,9 +57,10 @@ jobs:
           if ($p.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\setup.log" -Tail 40; throw "El instalador falló ($($p.ExitCode))" }
           foreach ($f in "Nimbo.exe", "Nimbo-cli.exe", "unins000.exe") { if (-not (Test-Path (Join-Path $dir $f))) { throw "Falta $f tras instalar" } }
           & (Join-Path $dir "Nimbo-cli.exe") --version
-          $u = Start-Process (Join-Path $dir "unins000.exe") -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
-          Start-Sleep -Seconds 3
-          if (Test-Path (Join-Path $dir "Nimbo.exe")) { throw "El desinstalador no quitó Nimbo.exe" }
+          $u = Start-Process (Join-Path $dir "unins000.exe") -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=$env:RUNNER_TEMP\unins.log" -PassThru
+          if (-not $u.WaitForExit(120000)) { Write-Warning "El desinstalador tardó demasiado"; Get-Process | Where-Object { $_.Name -like "unins*" -or $_.Name -like "_iu*" } | Stop-Process -Force -ErrorAction SilentlyContinue }
+          Start-Sleep -Seconds 5
+          if (Test-Path (Join-Path $dir "Nimbo.exe")) { if (Test-Path "$env:RUNNER_TEMP\unins.log") { Get-Content "$env:RUNNER_TEMP\unins.log" -Tail 30 }; throw "El desinstalador no quitó Nimbo.exe" }
       - name: SHA-256 y notas de la versión
         shell: pwsh
         run: |
