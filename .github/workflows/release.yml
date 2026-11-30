@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: Dependencias (solo desde el archivo de hashes, solo ruedas)
-        run: python -m pip install --require-hashes --only-binary :all: -r requirements-dev.txt
+        run: "python -m pip install --require-hashes --only-binary :all: -r requirements-dev.txt"
       - name: La etiqueta debe coincidir con la versión del programa
         shell: pwsh
         run: |
