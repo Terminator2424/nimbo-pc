@@ -1,6 +1,7 @@
 """Genera las notas de una versión: sección del CHANGELOG + cómo instalar + hashes SHA-256.
 
-Uso: python scripts/release_notes.py 0.7.0 dist/SHA256SUMS.txt > release-notes.md
+Uso (desde la raíz del repo, después de crear dist/SHA256SUMS.txt):
+    python scripts/release_notes.py 0.7.0 > release-notes.md
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ import sys
 from pathlib import Path
 
 REPO = "Terminator2424/nimbo-pc"
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def changelog_section(version: str, text: str) -> str:
@@ -18,9 +20,12 @@ def changelog_section(version: str, text: str) -> str:
 
 
 def main(argv: list[str]) -> int:
-    version, sums = argv[1], Path(argv[2]).read_text(encoding="ascii")
-    root = Path(__file__).resolve().parent.parent
-    notes = changelog_section(version, (root / "CHANGELOG.md").read_text(encoding="utf-8"))
+    if len(argv) != 2 or not re.fullmatch(r"\d+\.\d+\.\d+", argv[1]):
+        print("Uso: python scripts/release_notes.py X.Y.Z", file=sys.stderr)
+        return 2
+    version = argv[1]
+    sums = (ROOT / "dist" / "SHA256SUMS.txt").read_text(encoding="ascii")
+    notes = changelog_section(version, (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
     print(f"""## Nimbo {version}
 
 {notes}
