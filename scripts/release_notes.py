@@ -1,7 +1,7 @@
-"""Genera las notas de una versión: sección del CHANGELOG + cómo instalar + hashes SHA-256.
+"""Genera release-notes.md: sección del CHANGELOG + cómo instalar + hashes SHA-256.
 
 Uso (desde la raíz del repo, después de crear dist/SHA256SUMS.txt):
-    python scripts/release_notes.py 0.7.0 > release-notes.md
+    python scripts/release_notes.py 0.7.0
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ def main(argv: list[str]) -> int:
     version = argv[1]
     sums = (ROOT / "dist" / "SHA256SUMS.txt").read_text(encoding="ascii")
     notes = changelog_section(version, (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
-    print(f"""## Nimbo {version}
+    text = f"""## Nimbo {version}
 
 {notes}
 
@@ -47,7 +47,8 @@ Los archivos se compilan en GitHub Actions desde el código de esta etiqueta, co
 ```text
 {sums.strip()}
 ```
-""")
+"""
+    (ROOT / "release-notes.md").write_text(text, encoding="utf-8")
     return 0
 
 
