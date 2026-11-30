@@ -1,4 +1,4 @@
-name: Release (.exe)
+name: Release (instalador .exe)
 on:
   push:
     tags: ["v*"]
@@ -7,29 +7,72 @@ permissions:
   id-token: write
   attestations: write
 jobs:
-  exe:
+  release:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: python -m pip install -r requirements.txt pyinstaller
+      - name: Dependencias (solo desde el archivo de hashes, solo ruedas)
+        run: python -m pip install --require-hashes --only-binary :all: -r requirements-dev.txt
+      - name: La etiqueta debe coincidir con la versión del programa
+        shell: pwsh
+        run: |
+          $ver = python -c "import nimbo; print(nimbo.__version__)"
+          if ("v$ver" -ne "${{ github.ref_name }}") { throw "Etiqueta ${{ github.ref_name }} no coincide con la versión $ver" }
+          "VERSION=$ver" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - run: python -m unittest discover -s tests -t .
       - name: SBOM (lista de componentes con versiones exactas)
-        run: |
-          python -m pip install cyclonedx-bom
-          python -m cyclonedx_py environment --of JSON -o dist-sbom.cdx.json
-      - run: python -m PyInstaller --noconsole --onefile --name Nimbo --collect-all customtkinter --hidden-import pystray._win32 --clean -y app.py
-      - run: python -m PyInstaller --console --onefile --name Nimbo-cli --collect-all customtkinter --hidden-import pystray._win32 -y app.py
-      - name: SHA-256
+        run: python -m cyclonedx_py environment --of JSON -o dist-sbom.cdx.json
+      - name: Compilar Nimbo.exe y Nimbo-cli.exe
         shell: pwsh
-        run: "Nimbo.exe","Nimbo-cli.exe" | ForEach-Object { (Get-FileHash "dist\$_" -Algorithm SHA256).Hash + "  $_" } | Out-File dist\SHA256SUMS.txt -Encoding ascii
+        run: |
+          $common = @("--onefile", "--collect-all", "customtkinter", "--hidden-import", "pystray._win32",
+                      "--icon", "assets\nimbo.ico", "--add-data", "assets;assets", "-y")
+          python -m PyInstaller --noconsole --name Nimbo --clean @common app.py
+          if ($LASTEXITCODE -ne 0) { throw "PyInstaller (Nimbo) falló" }
+          python -m PyInstaller --console --name Nimbo-cli @common app.py
+          if ($LASTEXITCODE -ne 0) { throw "PyInstaller (Nimbo-cli) falló" }
+      - name: Probar el .exe compilado
+        shell: pwsh
+        run: |
+          $out = & .\dist\Nimbo-cli.exe --version
+          if ($out -notmatch [regex]::Escape($env:VERSION)) { throw "Versión inesperada: $out" }
+          & .\dist\Nimbo-cli.exe doctor
+      - name: Crear el instalador (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          & $iscc "/DMyAppVersion=$env:VERSION" installer\nimbo.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC falló" }
+      - name: Probar el instalador (instalar, ejecutar, desinstalar en silencio)
+        shell: pwsh
+        run: |
+          $setup = "dist\Nimbo-Setup-$env:VERSION.exe"
+          $dir = Join-Path $env:RUNNER_TEMP "NimboTest"
+          $p = Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/TASKS=addtopath", "/DIR=$dir", "/LOG=$env:RUNNER_TEMP\setup.log" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\setup.log" -Tail 40; throw "El instalador falló ($($p.ExitCode))" }
+          foreach ($f in "Nimbo.exe", "Nimbo-cli.exe", "unins000.exe") { if (-not (Test-Path (Join-Path $dir $f))) { throw "Falta $f tras instalar" } }
+          & (Join-Path $dir "Nimbo-cli.exe") --version
+          $u = Start-Process (Join-Path $dir "unins000.exe") -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
+          Start-Sleep -Seconds 3
+          if (Test-Path (Join-Path $dir "Nimbo.exe")) { throw "El desinstalador no quitó Nimbo.exe" }
+      - name: SHA-256 y notas de la versión
+        shell: pwsh
+        run: |
+          $files = "Nimbo-Setup-$env:VERSION.exe", "Nimbo.exe", "Nimbo-cli.exe"
+          $files | ForEach-Object { (Get-FileHash "dist\$_" -Algorithm SHA256).Hash.ToLower() + "  $_" } | Out-File dist\SHA256SUMS.txt -Encoding ascii
+          python scripts\release_notes.py $env:VERSION dist\SHA256SUMS.txt | Out-File release-notes.md -Encoding utf8
       - uses: actions/attest-build-provenance@v2
-        with: { subject-path: dist/*.exe }
+        with: { subject-path: "dist/*.exe" }
       - uses: softprops/action-gh-release@v2
         with:
+          name: Nimbo ${{ env.VERSION }}
+          body_path: release-notes.md
           files: |
+            dist/Nimbo-Setup-${{ env.VERSION }}.exe
             dist/Nimbo.exe
             dist/Nimbo-cli.exe
             dist/SHA256SUMS.txt

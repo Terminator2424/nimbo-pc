@@ -313,8 +313,11 @@ def cmd_teach(args) -> int:
 def cmd_rules(args) -> int:
     conn, _ = _open_db(args)
     if args.delete:
-        print("Borrada." if delete_rule(conn, args.delete) else "No existe esa regla.")
-        return 0
+        if delete_rule(conn, args.delete):
+            print("Borrada.")
+            return 0
+        print("No existe esa regla.")
+        return 1
     rules = load_rules(conn)
     for r in rules:
         print(f"#{r['id']} [{r['source']}] {r['ext']}{' (' + r['hint'] + ')' if r['hint'] else ''} -> {r['dest_dir']}")

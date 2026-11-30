@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "${{ matrix.python }}" }
-      - run: python -m pip install -r requirements.txt coverage
+      - run: python -m pip install --require-hashes --only-binary :all: -r requirements-dev.txt
       - name: Tests (Linux, con pantalla virtual)
         if: runner.os == 'Linux'
         timeout-minutes: 12
@@ -36,9 +36,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: python -m pip install -r requirements.txt ruff mypy bandit pip-audit
+      - run: python -m pip install --require-hashes --only-binary :all: -r requirements-dev.txt
       - run: ruff check .
       - run: ruff format --check .
       - run: mypy nimbo
       - run: bandit -q -r nimbo -c pyproject.toml
-      - run: pip-audit -r requirements.txt
+      - run: pip-audit -r requirements.txt --require-hashes --disable-pip

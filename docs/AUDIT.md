@@ -8,11 +8,11 @@ Deja el resultado en `audit-report.txt` (incluye el mapa de llamadas de borrado,
 
 ## Reproducir las comprobaciones (por separado)
 ```bash
-pip install -r requirements.txt ruff mypy bandit coverage pip-audit
+pip install --require-hashes --only-binary :all: -r requirements-dev.txt
 ruff check . && ruff format --check .          # estilo y errores
 mypy nimbo                                  # tipos (plataforma win32)
 bandit -q -r nimbo -c pyproject.toml        # análisis estático de seguridad
-pip-audit -r requirements.txt                  # vulnerabilidades conocidas en dependencias
+pip-audit -r requirements.txt --require-hashes --disable-pip                  # vulnerabilidades conocidas en dependencias
 xvfb-run -a python -m coverage run -m unittest discover -s tests -t . && python -m coverage report   # >= 80 %
 ```
 Estado al cortar v0.5.3 (medido en Linux): ruff, mypy y bandit sin hallazgos; 106 pruebas; cobertura 82 % (la ventana y el inicio automático

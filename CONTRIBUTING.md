@@ -7,3 +7,7 @@
    pasa por `journal`/`projmove` y se registra; nada de red salvo `ai.py` y solo localhost; el núcleo sin dependencias externas.
 4. Cualquier `# nosec` o `# noqa` necesita una frase de justificación.
 5. Cambios en esquema SQLite: ver `docs/ROADMAP.md` (migraciones versionadas pendientes).
+
+## Dependencias
+
+Las versiones exactas (con hashes) están en `requirements.txt` y `requirements-dev.txt`. Tras cambiar `pyproject.toml` (o fusionar un PR de Dependabot), regenéralas con `scripts/relock.ps1`.

@@ -18,6 +18,7 @@ from typing import Any
 
 import customtkinter as ctk
 
+from . import __version__
 from . import ai as ailib
 from . import autostart, keystore
 from . import config as cfg
@@ -169,6 +170,7 @@ class App(ctk.CTk):
         self.st = Style(self.th["accent"])
         self._build_all()
 
+        self._set_window_icon()
         self.protocol("WM_DELETE_WINDOW", self.on_close)
         self._start_tray()
         self.update_idletasks()
@@ -178,6 +180,18 @@ class App(ctk.CTk):
             self.watch_switch.select()
             self.toggle_watch()
         self.after(400, self._poll)
+
+    def _set_window_icon(self) -> None:
+        """Ícono de la ventana (solo Windows; si falta el archivo o falla, se deja el de Tk)."""
+        if sys.platform != "win32":
+            return
+        base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
+        ico = base / "assets" / "nimbo.ico"
+        try:
+            if ico.is_file():
+                self.iconbitmap(default=str(ico))
+        except Exception:  # un ícono que no carga no debe impedir abrir la app
+            logging.getLogger(__name__).debug("no se pudo poner el ícono de la ventana", exc_info=True)
 
     # ---------------------------------------------------------------- armado
     def _build_all(self) -> None:
@@ -260,7 +274,10 @@ class App(ctk.CTk):
         spacer = ctk.CTkFrame(self.side, fg_color="transparent")
         spacer.pack(fill="both", expand=True)
         self.side_status = ctk.CTkLabel(self.side, text="● En pausa", font=st.small, text_color=C.TEXT2, anchor="w")
-        self.side_status.pack(fill="x", padx=24, pady=(0, 20))
+        self.side_status.pack(fill="x", padx=24, pady=(0, 4))
+        ctk.CTkLabel(self.side, text=f"Versión {__version__}", font=st.small, text_color=C.TEXT2, anchor="w").pack(
+            fill="x", padx=24, pady=(0, 18)
+        )
 
     def show(self, key: str) -> None:
         self.current = key

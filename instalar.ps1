@@ -67,7 +67,7 @@ try {
     Run $python @("-m", "venv", $VenvDir)
     $vpy = Join-Path $VenvDir "Scripts\python.exe"
     Run $vpy @("-m", "pip", "install", "--upgrade", "pip", "--quiet")
-    Run $vpy @("-m", "pip", "install", "-r", "requirements.txt", "pyinstaller", "--quiet")
+    Run $vpy @("-m", "pip", "install", "--require-hashes", "--only-binary", ":all:", "-r", "requirements-dev.txt", "--quiet")
 
     Step 3 "Verificando el programa (pruebas automáticas)"
     & $vpy -m unittest discover -s tests -t .

@@ -16,7 +16,7 @@ run "ruff (errores y estilo)" python3 -m ruff check .
 run "ruff format"             python3 -m ruff format --check .
 run "mypy (tipos)"            python3 -m mypy nimbo
 run "bandit (seguridad estática)" python3 -m bandit -q -r nimbo -c pyproject.toml
-run "pip-audit (vulnerabilidades en dependencias)" python3 -m pip_audit -r requirements.txt
+run "pip-audit (vulnerabilidades en dependencias)" python3 -m pip_audit -r requirements.txt --require-hashes --disable-pip
 XV=""; if [ -z "${DISPLAY:-}" ] && command -v xvfb-run >/dev/null 2>&1; then XV="xvfb-run -a"; fi
 run "pruebas + cobertura"     bash -c "$XV python3 -m coverage run -m unittest discover -s tests -t . && python3 -m coverage report"
 echo "--- mapa de riesgo (revisar a mano)" | tee -a "$OUT"

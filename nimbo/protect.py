@@ -20,7 +20,8 @@ class Protection:
             return self._project_cache[directory]
         found = None
         try:
-            names = {n.lower() for n in os.listdir(directory)}
+            # NOSONAR abajo: detectar proyectos por su contenido es la función de la app (local, sin red)
+            names = {n.lower() for n in os.listdir(directory)}  # NOSONAR
             hit = (names & cfg.PROJECT_MARKER_FILES) or {n for n in names if n.endswith(cfg.PROJECT_MARKER_SUFFIXES)}
             if hit:
                 found = sorted(hit)[0]

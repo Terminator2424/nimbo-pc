@@ -1,13 +1,16 @@
 # Nimbo
-<img width="800" height="537" alt="nimbo_demo" src="https://github.com/user-attachments/assets/2ea5dcc7-f3f0-4621-9ac6-b818ca0a5029" />
+
+[![CI](https://github.com/Terminator2424/nimbo-pc/actions/workflows/ci.yml/badge.svg)](https://github.com/Terminator2424/nimbo-pc/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/Terminator2424/nimbo-pc/actions/workflows/codeql.yml/badge.svg)](https://github.com/Terminator2424/nimbo-pc/actions/workflows/codeql.yml)
+![Python](https://img.shields.io/badge/python-3.11%2B-blue) ![Licencia](https://img.shields.io/badge/licencia-MIT-green)
 
 *Interfaz estilo iOS: modo claro/oscuro, color de acento a elección (`python -m nimbo theme --preset rose`).*
 
 Organizador autónomo de archivos para Windows. **Seguro por diseño**: nunca borra, nunca sobrescribe,
 protege tus juegos y proyectos, y deja un historial de *de dónde a dónde* se movió cada archivo con botón de deshacer.
 
-> Estado: v0.5.3. Probado en Linux y con CI en Windows (ver `.github/workflows`). El `.exe`, la bandeja y el inicio
-> automático dependen de Windows: si algo falla en tu PC, abre un *issue* con `instalacion.log` y la salida de `nimbo doctor`.
+> Estado: v0.7.0 (beta). Probado en Linux y con CI en Windows (ver `.github/workflows`). Si algo falla en tu PC, abre un *issue*
+> con la salida de `Nimbo-cli doctor`.
 
 ## Qué hace
 
@@ -22,16 +25,19 @@ protege tus juegos y proyectos, y deja un historial de *de dónde a dónde* se m
 | Inventarios | Duplicados (tamaño → hash parcial → SHA-256), programas instalados, juegos de Steam, informes MD/JSON/CSV. |
 | Diagnóstico | `nimbo doctor`: integridad de la base, historial vs. disco, configuración. |
 
-## Instalar (Windows)
+## Instalar (Windows 10/11, 64 bits)
 
-1. Extrae el zip en una carpeta corta (`C:\Nimbo`).
-2. Doble clic en **`INSTALAR.bat`**. Compila el `.exe` en tu PC, lo instala en `%LOCALAPPDATA%\Programs\Nimbo`,
-   crea accesos directos y activa el inicio con Windows. Para quitarlo: `DESINSTALAR.bat`.
-3. Alternativa: descarga `Nimbo.exe` y su `.sha256` de *Releases* (compilado por CI con atestación de procedencia).
+1. Ve a [**Releases**](https://github.com/Terminator2424/nimbo-pc/releases/latest) y descarga **`Nimbo-Setup-X.exe`**.
+2. Ábrelo y sigue el asistente (no pide administrador). Si Windows muestra *SmartScreen*: **Más información → Ejecutar de todos modos**
+   (aún no tiene firma de código de pago; verifica el archivo con `SHA256SUMS.txt` o con `gh attestation verify`).
+3. Abre **Nimbo** desde el menú Inicio. Opcional en el asistente: acceso directo en el escritorio, inicio con Windows y `Nimbo-cli` en el PATH.
+
+Se desinstala desde *Configuración → Aplicaciones*; tu historial y reglas se conservan en `%LOCALAPPDATA%\Nimbo`.
+Alternativas: `Nimbo.exe` portátil (también en Releases) o compilarlo en tu PC con `INSTALAR.bat`.
 
 ## Línea de comandos
 
-El instalador crea `Nimbo-cli.exe` (con consola) y lo agrega al PATH: en una terminal **nueva** escribe `Nimbo-cli plan`, `Nimbo-cli doctor`, etc.
+El instalador incluye `Nimbo-cli.exe` (con consola) y lo agrega al PATH: en una terminal **nueva** escribe `Nimbo-cli plan`, `Nimbo-cli doctor`, etc.
 (`Nimbo.exe` es la ventana y no imprime nada en la terminal.) Desde el código: `python -m nimbo <comando>`.
 
 ```text
@@ -74,14 +80,14 @@ python -m nimbo doctor | games | autostart on|off|status | lab RUTA
 powershell -ExecutionPolicy Bypass -File scripts\audit.ps1     # Windows
 bash scripts/audit.sh                                           # Linux/macOS
 ```
-Corre estilo, tipos, seguridad estática (bandit), vulnerabilidades en dependencias (pip-audit), 106 pruebas con cobertura y un mapa de
+Corre estilo, tipos, seguridad estática (bandit), vulnerabilidades en dependencias (pip-audit), 111 pruebas con cobertura y un mapa de
 llamadas de borrado/red/procesos; deja todo en `audit-report.txt`. Guía completa: [`docs/AUDIT.md`](docs/AUDIT.md).
 
 ## Desarrollo
 
 ```bash
-pip install -r requirements.txt ruff mypy bandit coverage pip-audit
-python -m unittest discover -s tests -t .      # 106 pruebas (la de ventana requiere pantalla/xvfb)
+pip install --require-hashes --only-binary :all: -r requirements-dev.txt
+python -m unittest discover -s tests -t .      # 111 pruebas (la de ventana requiere pantalla/xvfb)
 ruff check . && ruff format --check . && mypy nimbo && bandit -q -r nimbo -c pyproject.toml
 ```
 

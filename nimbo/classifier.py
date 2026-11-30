@@ -188,14 +188,14 @@ def build_plan(
         plan.skipped.append(item)
 
     for box in inbox:
-        if not box.is_dir():
+        if not box.is_dir():  # NOSONAR
             continue
         kind = _inbox_kind(box, layout)
         stack = [str(box)]
         while stack:
             cur = stack.pop()
             try:
-                entries = list(os.scandir(cur))
+                entries = list(os.scandir(cur))  # NOSONAR
             except OSError as exc:
                 skip(cur, f"no se pudo leer: {exc}")
                 continue

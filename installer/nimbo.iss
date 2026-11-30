@@ -1,0 +1,123 @@
+; Instalador de Nimbo (Inno Setup 6). Se compila en CI:  ISCC /DMyAppVersion=0.7.0 installer\nimbo.iss
+#ifndef MyAppVersion
+  #define MyAppVersion "0.0.0"
+#endif
+#define MyAppName "Nimbo"
+#define MyAppPublisher "Edison Gonzalez"
+#define MyAppURL "https://github.com/Terminator2424/nimbo-pc"
+
+[Setup]
+AppId={{B7C3F2A1-5D4E-4F6A-9C21-7E0A8D3B6F15}
+AppName={#MyAppName}
+AppVersion={#MyAppVersion}
+AppVerName={#MyAppName} {#MyAppVersion}
+AppPublisher={#MyAppPublisher}
+AppPublisherURL={#MyAppURL}
+AppSupportURL={#MyAppURL}/issues
+AppUpdatesURL={#MyAppURL}/releases
+DefaultDirName={autopf}\{#MyAppName}
+DefaultGroupName={#MyAppName}
+DisableProgramGroupPage=yes
+PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=dialog
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+OutputDir=..\dist
+OutputBaseFilename=Nimbo-Setup-{#MyAppVersion}
+SetupIconFile=..\assets\nimbo.ico
+UninstallDisplayIcon={app}\Nimbo.exe
+UninstallDisplayName={#MyAppName}
+WizardStyle=modern
+WizardSmallImageFile=wizard-small.bmp
+LicenseFile=..\LICENSE
+Compression=lzma2/max
+SolidCompression=yes
+CloseApplications=yes
+RestartApplications=no
+ChangesEnvironment=yes
+SetupLogging=yes
+VersionInfoVersion={#MyAppVersion}.0
+VersionInfoCompany={#MyAppPublisher}
+VersionInfoDescription=Instalador de {#MyAppName}
+VersionInfoProductName={#MyAppName}
+
+[Languages]
+Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; GroupDescription: "Accesos directos:"; Flags: unchecked
+Name: "autostart"; Description: "Iniciar Nimbo con Windows (en la bandeja, en modo simulación hasta que actives «Mover de verdad»)"; GroupDescription: "Inicio:"
+Name: "addtopath"; Description: "Usar Nimbo-cli desde cualquier terminal (agrega la carpeta al PATH)"; GroupDescription: "Línea de comandos:"; Flags: unchecked
+
+[Files]
+Source: "..\dist\Nimbo.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\Nimbo-cli.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
+
+[Icons]
+Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\Nimbo.exe"; Comment: "Tu PC en orden"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\Nimbo.exe"; Tasks: desktopicon
+
+[Registry]
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Nimbo"; ValueData: """{app}\Nimbo.exe"" --tray"; Flags: uninsdeletevalue; Tasks: autostart
+
+[Run]
+Filename: "{app}\Nimbo.exe"; Description: "Abrir Nimbo ahora"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+Filename: "{cmd}"; Parameters: "/C taskkill /F /IM Nimbo.exe /T"; Flags: runhidden; RunOnceId: "MatarNimbo"
+
+[Code]
+const
+  EnvKey = 'Environment';
+
+function PathHas(const Dir: string): Boolean;
+var
+  P: string;
+begin
+  if not RegQueryStringValue(HKCU, EnvKey, 'Path', P) then
+    P := '';
+  Result := Pos(';' + Lowercase(Dir) + ';', ';' + Lowercase(P) + ';') > 0;
+end;
+
+procedure AddToPath(const Dir: string);
+var
+  P: string;
+begin
+  if PathHas(Dir) then Exit;
+  if not RegQueryStringValue(HKCU, EnvKey, 'Path', P) then
+    P := '';
+  if (P <> '') and (P[Length(P)] <> ';') then
+    P := P + ';';
+  RegWriteExpandStringValue(HKCU, EnvKey, 'Path', P + Dir);
+end;
+
+procedure RemoveFromPath(const Dir: string);
+var
+  P, NewP: string;
+begin
+  if not RegQueryStringValue(HKCU, EnvKey, 'Path', P) then Exit;
+  NewP := ';' + P + ';';
+  StringChangeEx(NewP, ';' + Dir + ';', ';', True);
+  if Length(NewP) > 0 then
+    NewP := Copy(NewP, 2, Length(NewP) - 2);
+  if NewP <> P then
+    RegWriteExpandStringValue(HKCU, EnvKey, 'Path', NewP);
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if (CurStep = ssPostInstall) and WizardIsTaskSelected('addtopath') then
+    AddToPath(ExpandConstant('{app}'));
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usPostUninstall then
+  begin
+    RemoveFromPath(ExpandConstant('{app}'));
+    MsgBox('Nimbo se desinstaló. Tu historial, reglas y configuración se conservaron en %LOCALAPPDATA%\Nimbo por si lo instalas de nuevo; puedes borrar esa carpeta si no los quieres.', mbInformation, MB_OK);
+  end;
+end;

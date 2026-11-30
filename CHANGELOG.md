@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0
+- **Instalador de verdad:** `Nimbo-Setup-X.exe` (Inno Setup) con asistente en español, accesos directos, inicio con Windows opcional, `Nimbo-cli` en el PATH opcional y desinstalador (conserva tus datos). No pide administrador.
+- **Release automático:** al subir una etiqueta `vX.Y.Z`, GitHub compila los `.exe`, prueba el instalador (instala, ejecuta y desinstala en silencio), calcula SHA-256, genera el SBOM y la atestación de procedencia, y publica todo con notas.
+- Ícono propio para la ventana, el `.exe` y el instalador; la versión se muestra en la barra lateral.
+- **Dependencias bloqueadas con hashes** (`requirements.txt` y `requirements-dev.txt`, `--require-hashes --only-binary :all:`): instalaciones reproducibles y sin ejecutar scripts de instalación. Se actualizan CustomTkinter 6, pystray 0.19.5, pypdf 7.1.1 y setuptools 84.
+- `rules --delete` devuelve código de error si la regla no existe.
+
 ## 0.6.1
 - **Bandeja del sistema solo en Windows y con hilo daemon.** En otros sistemas el hilo de la bandeja mantenía vivo el proceso tras cerrar la ventana (el CI de Ubuntu quedó colgado 6 h). Una prueba nueva exige que no quede ningún hilo que impida terminar.
 - **Consola:** un carácter que la codificación de la salida no soporta (por ejemplo «✓» en una tubería de Windows) ya no tumba el comando.

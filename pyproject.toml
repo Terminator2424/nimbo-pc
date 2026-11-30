@@ -1,10 +1,10 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "nimbo"
-version = "0.6.1"
+version = "0.7.0"
 description = "Organizador autónomo de archivos para Windows: seguro, auditable y reversible."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -12,9 +12,9 @@ license = { text = "MIT" }
 dependencies = []          # el núcleo usa solo la biblioteca estándar
 
 [project.optional-dependencies]
-ui = ["customtkinter>=5.2", "pystray>=0.19", "pillow>=10"]
-pdf = ["pypdf>=4"]
-dev = ["ruff", "mypy", "bandit", "coverage", "pip-audit", "pyinstaller"]
+ui = ["customtkinter>=5.2,<7", "pystray>=0.19.5", "pillow>=13,<14"]
+pdf = ["pypdf>=7.1.1"]
+dev = ["ruff", "mypy", "bandit", "coverage", "pip-audit", "pyinstaller", "cyclonedx-bom"]
 
 [project.scripts]
 nimbo = "nimbo.cli:main"
