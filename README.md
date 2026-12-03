@@ -4,6 +4,8 @@
 [![CodeQL](https://github.com/Terminator2424/nimbo-pc/actions/workflows/codeql.yml/badge.svg)](https://github.com/Terminator2424/nimbo-pc/actions/workflows/codeql.yml)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue) ![Licencia](https://img.shields.io/badge/licencia-MIT-green)
 
+<img width="800" height="537" alt="nimbo_demo" src="https://github.com/user-attachments/assets/2ffde249-dd8c-45a2-a2ae-0ce04947f096" />
+
 *Interfaz estilo iOS: modo claro/oscuro, color de acento a elección (`python -m nimbo theme --preset rose`).*
 
 Organizador autónomo de archivos para Windows. **Seguro por diseño**: nunca borra, nunca sobrescribe,
