@@ -67,7 +67,7 @@ jobs:
           $files = "Nimbo-Setup-$env:VERSION.exe", "Nimbo.exe", "Nimbo-cli.exe"
           $files | ForEach-Object { (Get-FileHash "dist\$_" -Algorithm SHA256).Hash.ToLower() + "  $_" } | Out-File dist\SHA256SUMS.txt -Encoding ascii
           python scripts\release_notes.py $env:VERSION
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@v4
         with: { subject-path: "dist/*.exe" }
       - uses: softprops/action-gh-release@v2
         with:
