@@ -110,6 +110,22 @@ class PinShellTests(Base):
         pins.unpin([str(f)])
         self.assertIsNone(prot.blocked_reason(str(f), str(f.parent)))
 
+    def test_change_is_seen_even_if_file_time_does_not_move(self):
+        """Regresión Windows: con mtime de poca resolución, fijar y soltar seguidos no se notaba."""
+        from nimbo import pins
+
+        f = self.root / "Escritorio" / "rapido.xlsx"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(b"1")
+        prot = Protection.from_system()
+        pins.pin([str(f)])
+        self.assertTrue(prot.blocked_reason(str(f), str(f.parent)))
+        cfgfile = cfg.user_config_path()
+        stamp = cfgfile.stat().st_mtime_ns
+        pins.unpin([str(f)])
+        os.utime(cfgfile, ns=(stamp, stamp))  # misma hora que antes
+        self.assertIsNone(prot.blocked_reason(str(f), str(f.parent)))
+
     def test_run_shell_without_paths_is_an_error(self):
         from nimbo import pins
 

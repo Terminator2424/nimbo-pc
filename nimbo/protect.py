@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import sqlite3
+import time
 from pathlib import Path
 
 from . import config as cfg
@@ -20,7 +21,8 @@ class Protection:
         self.prefixes = [norm(str(p)) for p in (paths or [])]
         self.pinned = [norm(str(p)) for p in (pinned or [])]  # archivos/carpetas que el usuario fijó
         self.follow_config = follow_config  # True: también lee los fijados de config.json al momento
-        self._pin_stamp: int | None = None
+        self._pin_stamp: tuple[int, int] | None = None
+        self._pin_read_at = 0.0
         self._pin_cache: list[str] = []
         self._project_cache: dict[str, str | None] = {}
 
@@ -40,15 +42,19 @@ class Protection:
         return found
 
     def _config_pins(self) -> list[str]:
-        """Fijados guardados en config.json; se releen solo si el archivo cambió (clic derecho, Ajustes, CLI)."""
+        """Fijados guardados en config.json; se releen si el archivo cambió (clic derecho, Ajustes, CLI) o cada segundo."""
         if not self.follow_config:
             return []
         try:
-            stamp: int | None = cfg.user_config_path().stat().st_mtime_ns
+            st = cfg.user_config_path().stat()
+            stamp: tuple[int, int] | None = (st.st_mtime_ns, st.st_size)
         except OSError:
             stamp = None
-        if stamp != self._pin_stamp:
+        now = time.monotonic()
+        # En Windows la hora de modificación tiene poca resolución: se mira también el tamaño y se relee al menos cada segundo.
+        if stamp != self._pin_stamp or now - self._pin_read_at > 1.0:
             self._pin_stamp = stamp
+            self._pin_read_at = now
             self._pin_cache = [norm(str(p)) for p in cfg.load_user_config().get("pinned_files") or []]
         return self._pin_cache
 
