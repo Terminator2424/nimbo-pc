@@ -23,3 +23,30 @@ class ButtonFitTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HeaderLayoutTests(unittest.TestCase):
+    def test_header_buttons_keep_their_width_in_a_narrow_window(self):
+        """Regresión: el subtítulo largo le quitaba el sitio al botón de la izquierda y lo cortaba."""
+        from nimbo.ui_widgets import header
+
+        root = ctk.CTk()
+        self.addCleanup(root.destroy)
+        root.geometry("700x400")
+        st = Style("#007AFF")
+        page = ctk.CTkFrame(root)
+        page.pack(fill="both", expand=True)
+        act = header(
+            page,
+            st,
+            "Proyectos",
+            "Los encuentro por su contenido (git, package.json…), aunque se llamen 1234567. Nada se mueve.",
+        )
+        b2 = button(act, st, "Todos los discos", lambda: None, "secondary", 150)
+        b2.pack(side="right", padx=(8, 0))
+        b1 = button(act, st, "Buscar en mi usuario", lambda: None, "primary", 180)
+        b1.pack(side="right")
+        root.update_idletasks()
+        root.update()
+        for b in (b1, b2):
+            self.assertEqual(b.winfo_width(), b.winfo_reqwidth())

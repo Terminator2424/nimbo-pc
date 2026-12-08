@@ -95,15 +95,33 @@ def header(parent, st: Style, title: str, subtitle: str = "") -> ctk.CTkFrame:
     """Título grande a la izquierda; devuelve el marco de acciones (derecha)."""
     row = ctk.CTkFrame(parent, fg_color="transparent")
     row.pack(fill="x", pady=(2, 14))
+    # Los botones se empaquetan PRIMERO: así siempre reciben todo su ancho y es el subtítulo el que se acomoda
+    # (si fuera al revés, con zoom de pantalla el subtítulo les quitaba el sitio y el botón quedaba cortado).
+    actions = ctk.CTkFrame(row, fg_color="transparent", height=1)  # height=1: un marco vacío mediría 200 px
+    actions.pack(side="right", anchor="n")
     left = ctk.CTkFrame(row, fg_color="transparent")
     left.pack(side="left", fill="x", expand=True)
     ctk.CTkLabel(left, text=title, font=st.large, text_color=st.C.TEXT, anchor="w").pack(anchor="w")
     if subtitle:
-        ctk.CTkLabel(
+        sub = ctk.CTkLabel(
             left, text=subtitle, font=st.body, text_color=st.C.TEXT2, anchor="w", justify="left", wraplength=620
-        ).pack(anchor="w", pady=(2, 0))
-    actions = ctk.CTkFrame(row, fg_color="transparent", height=1)  # height=1: un marco vacío mediría 200 px
-    actions.pack(side="right", anchor="n")
+        )
+        sub.pack(anchor="w", pady=(2, 0))
+        last = [620]
+
+        def fit(_event=None) -> None:
+            """El subtítulo se parte en más renglones cuando la ventana es angosta."""
+            try:
+                scale = ctk.ScalingTracker.get_widget_scaling(row)
+            except Exception:  # medir es una mejora: si falla se queda en 620
+                scale = 1.0
+            free = row.winfo_width() - actions.winfo_reqwidth() - 24
+            wrap = max(240, min(620, int(free / (scale or 1.0))))
+            if wrap != last[0]:
+                last[0] = wrap
+                sub.configure(wraplength=wrap)
+
+        row.bind("<Configure>", fit, add="+")
     return actions
 
 

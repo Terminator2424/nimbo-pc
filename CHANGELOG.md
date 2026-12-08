@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.3
+- Corregido el botón «Buscar en mi usuario» (y los de otras páginas) que quedaba cortado con zoom de pantalla o ventanas angostas: los botones del encabezado ahora tienen prioridad y el subtítulo se ajusta.
+
 ## 0.7.2
 - Los botones se ajustan al ancho de su texto: ya no se cortan («Buscar en mi usuario») con zoom de pantalla o fuente grande.
 - Lo fijado se detecta al instante también en Windows, aunque se fije y suelte en pocos milisegundos.
