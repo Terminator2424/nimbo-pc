@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.2
+- Los botones se ajustan al ancho de su texto: ya no se cortan («Buscar en mi usuario») con zoom de pantalla o fuente grande.
+- Lo fijado se detecta al instante también en Windows, aunque se fije y suelte en pocos milisegundos.
+
 ## 0.7.1
 - **Archivos fijados:** fija un archivo o carpeta (p. ej. un Excel importante en el Escritorio) y Nimbo nunca lo mueve. Tres formas: clic derecho → *Fijar en Nimbo (no moverlo)* (opcional en el instalador; en Windows 11 está en «Mostrar más opciones»; repetirlo lo suelta), botón *Fijar archivo…* en el Plan, o Ajustes → *Archivos fijados*. También con `Nimbo-cli pin RUTA` (`--list`, `--remove`). Vale al instante, incluso con el vigilante activo.
 

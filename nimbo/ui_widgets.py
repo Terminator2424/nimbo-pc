@@ -66,6 +66,12 @@ def button(
         "danger": {"fg_color": C.RED_SOFT, "hover_color": C.RED_SOFT, "text_color": C.RED},
         "plain": {"fg_color": "transparent", "hover_color": C.FILL, "text_color": C.TEXT},
     }
+    if width:  # el botón nunca debe ser más angosto que su texto (pantallas con zoom o fuente grande)
+        try:
+            need = int(st.headline.measure(text)) + 44
+        except Exception:  # medir es solo una mejora: si falla se usa el ancho pedido
+            need = 0
+        width = max(width, need)
     extra = {"width": width} if width else {}
     return ctk.CTkButton(
         parent,
