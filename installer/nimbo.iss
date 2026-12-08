@@ -127,6 +127,6 @@ begin
   if CurUninstallStep = usPostUninstall then
   begin
     RemoveFromPath(ExpandConstant('{app}'));
-    MsgBox('Nimbo se desinstaló. Tu historial, reglas y configuración se conservaron en %LOCALAPPDATA%\Nimbo por si lo instalas de nuevo; puedes borrar esa carpeta si no los quieres.', mbInformation, MB_OK);
+    if not UninstallSilent then MsgBox('Nimbo se desinstaló. Tu historial, reglas y configuración se conservaron en %LOCALAPPDATA%\Nimbo por si lo instalas de nuevo; puedes borrar esa carpeta si no los quieres.', mbInformation, MB_OK);
   end;
 end;
