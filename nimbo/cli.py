@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -10,6 +11,7 @@ from pathlib import Path
 from . import __version__
 from . import config as cfg
 from . import db as database
+from . import pins
 from .duplicates import find_duplicates
 from .lab import LabError, create_lab
 from .pathutil import fmt_int, fmt_size, parse_size
@@ -301,6 +303,30 @@ def cmd_autostart(args) -> int:
     ok = autostart.set_enabled(args.mode == "on")
     print("Listo." if ok else "No se pudo cambiar (¿no estás en Windows?).")
     return 0 if ok else 1
+
+
+def cmd_pin(args) -> int:
+    """Fija archivos o carpetas para que Nimbo nunca los mueva (p. ej. un Excel importante en el Escritorio)."""
+    if args.list or not args.paths:
+        current = pins.list_pins()
+        if not current:
+            print("No hay nada fijado. Fija algo con:  pin RUTA   (quitar: pin --remove RUTA)")
+        for p in current:
+            print(p)
+        return 0
+    if args.remove:
+        removed = pins.unpin(args.paths)
+        print(f"Quitados: {len(removed)}." if removed else "Esa ruta no estaba fijada.")
+        return 0 if removed else 1
+    missing = [p for p in args.paths if not os.path.exists(p)]  # NOSONAR
+    if missing:
+        for p in missing:
+            print(f"No existe: {p}")
+        return 1
+    pins.pin(args.paths)
+    for p in args.paths:
+        print(f"Fijado: {os.path.abspath(p)}")
+    return 0
 
 
 def cmd_teach(args) -> int:
@@ -639,6 +665,12 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--out")
     a.add_argument("--no-winget", action="store_true")
     a.set_defaults(fn=cmd_all)
+
+    pn = sub.add_parser("pin", help="fijar archivos o carpetas: Nimbo nunca los mueve")
+    pn.add_argument("paths", nargs="*", help="archivo(s) o carpeta(s)")
+    pn.add_argument("--remove", action="store_true", help="dejar de fijar esas rutas")
+    pn.add_argument("--list", action="store_true", help="ver lo fijado")
+    pn.set_defaults(fn=cmd_pin)
 
     def moving(sp):
         sp.add_argument("--db")

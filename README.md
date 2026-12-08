@@ -4,8 +4,6 @@
 [![CodeQL](https://github.com/Terminator2424/nimbo-pc/actions/workflows/codeql.yml/badge.svg)](https://github.com/Terminator2424/nimbo-pc/actions/workflows/codeql.yml)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue) ![Licencia](https://img.shields.io/badge/licencia-MIT-green)
 
-<img width="800" height="537" alt="nimbo_demo" src="https://github.com/user-attachments/assets/2ffde249-dd8c-45a2-a2ae-0ce04947f096" />
-
 *Interfaz estilo iOS: modo claro/oscuro, color de acento a elección (`python -m nimbo theme --preset rose`).*
 
 Organizador autónomo de archivos para Windows. **Seguro por diseño**: nunca borra, nunca sobrescribe,
@@ -32,7 +30,7 @@ protege tus juegos y proyectos, y deja un historial de *de dónde a dónde* se m
 1. Ve a [**Releases**](https://github.com/Terminator2424/nimbo-pc/releases/latest) y descarga **`Nimbo-Setup-X.exe`**.
 2. Ábrelo y sigue el asistente (no pide administrador). Si Windows muestra *SmartScreen*: **Más información → Ejecutar de todos modos**
    (aún no tiene firma de código de pago; verifica el archivo con `SHA256SUMS.txt` o con `gh attestation verify`).
-3. Abre **Nimbo** desde el menú Inicio. Opcional en el asistente: acceso directo en el escritorio, inicio con Windows y `Nimbo-cli` en el PATH.
+3. Abre **Nimbo** desde el menú Inicio. Opcional en el asistente: acceso directo en el escritorio, inicio con Windows, `Nimbo-cli` en el PATH y «Fijar en Nimbo» en el clic derecho.
 
 Se desinstala desde *Configuración → Aplicaciones*; tu historial y reglas se conservan en `%LOCALAPPDATA%\Nimbo`.
 Alternativas: `Nimbo.exe` portátil (también en Releases) o compilarlo en tu PC con `INSTALAR.bat`.
@@ -51,6 +49,7 @@ python -m nimbo projects [--all-drives] [--json lista.json]
 python -m nimbo gather [--rename] [--allow-venv] [--yes]
 python -m nimbo watch [--apply]
 python -m nimbo teach|rules|learn       reglas propias y aprendizaje
+python -m nimbo pin RUTA [--remove|--list]   fijar un archivo o carpeta: Nimbo nunca lo mueve (o clic derecho → «Fijar en Nimbo»)
 python -m nimbo ai-connect                        pegar la API key de Gemini: se valida y queda lista
 python -m nimbo ai-config [--provider gemini|local] [--revoke]   ver o cambiar la IA
 python -m nimbo ai-key | ai-test                 cambiar la clave (cifrada) / probar la conexión
@@ -59,6 +58,16 @@ python -m nimbo scan | dupes | programs | report | all   inventario de solo lect
 python -m nimbo theme [--preset rose] [--mode dark]   cambia colores de la ventana
 python -m nimbo doctor | games | autostart on|off|status | lab RUTA
 ```
+
+## Fijar archivos (que Nimbo nunca los mueva)
+
+¿Tienes un Excel importante que quieres dejar siempre en el Escritorio? Fíjalo y Nimbo no lo toca. Tres formas:
+
+1. **Clic derecho** sobre el archivo o carpeta → **Fijar en Nimbo (no moverlo)**. En Windows 11 está en *Mostrar más opciones* (o `Mayús + F10`). Repetirlo lo suelta.
+2. Botón **Fijar archivo…** en la página *Plan*.
+3. **Ajustes → Archivos fijados**, para ver y quitar lo fijado.
+
+Por consola: `Nimbo-cli pin RUTA`, `pin --list`, `pin --remove RUTA`. Lo fijado vale al instante, aunque el vigilante esté activo.
 
 ## ¿Por qué no mueve algo?
 

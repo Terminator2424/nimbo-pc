@@ -11,8 +11,17 @@ from .pathutil import is_under, norm
 
 
 class Protection:
-    def __init__(self, paths: list[Path | str] | None = None):
+    def __init__(
+        self,
+        paths: list[Path | str] | None = None,
+        pinned: list[Path | str] | None = None,
+        follow_config: bool = False,
+    ):
         self.prefixes = [norm(str(p)) for p in (paths or [])]
+        self.pinned = [norm(str(p)) for p in (pinned or [])]  # archivos/carpetas que el usuario fijó
+        self.follow_config = follow_config  # True: también lee los fijados de config.json al momento
+        self._pin_stamp: int | None = None
+        self._pin_cache: list[str] = []
         self._project_cache: dict[str, str | None] = {}
 
     def _project_marker(self, directory: str) -> str | None:
@@ -30,6 +39,19 @@ class Protection:
         self._project_cache[directory] = found
         return found
 
+    def _config_pins(self) -> list[str]:
+        """Fijados guardados en config.json; se releen solo si el archivo cambió (clic derecho, Ajustes, CLI)."""
+        if not self.follow_config:
+            return []
+        try:
+            stamp: int | None = cfg.user_config_path().stat().st_mtime_ns
+        except OSError:
+            stamp = None
+        if stamp != self._pin_stamp:
+            self._pin_stamp = stamp
+            self._pin_cache = [norm(str(p)) for p in cfg.load_user_config().get("pinned_files") or []]
+        return self._pin_cache
+
     def is_protected_path(self, path: str) -> bool:
         n = norm(path)
         return any(is_under(n, pre) for pre in self.prefixes)
@@ -40,6 +62,9 @@ class Protection:
         stop_at = carpeta de entrada (Descargas/Escritorio); ella misma no cuenta como proyecto.
         """
         n = norm(path)
+        for pin in [*self.pinned, *self._config_pins()]:
+            if is_under(n, pin):
+                return "fijado por ti: se queda donde está"
         for pre in self.prefixes:
             if is_under(n, pre):
                 return "zona protegida (juegos/programas/config)"
@@ -88,4 +113,4 @@ class Protection:
             for env in ("SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramData"):
                 if os.environ.get(env):
                     paths.append(os.environ[env])
-        return cls(paths)
+        return cls(paths, follow_config=True)

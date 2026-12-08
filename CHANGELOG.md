@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.1
+- **Archivos fijados:** fija un archivo o carpeta (p. ej. un Excel importante en el Escritorio) y Nimbo nunca lo mueve. Tres formas: clic derecho → *Fijar en Nimbo (no moverlo)* (opcional en el instalador; en Windows 11 está en «Mostrar más opciones»; repetirlo lo suelta), botón *Fijar archivo…* en el Plan, o Ajustes → *Archivos fijados*. También con `Nimbo-cli pin RUTA` (`--list`, `--remove`). Vale al instante, incluso con el vigilante activo.
+
 ## 0.7.0
 - **Instalador de verdad:** `Nimbo-Setup-X.exe` (Inno Setup) con asistente en español, accesos directos, inicio con Windows opcional, `Nimbo-cli` en el PATH opcional y desinstalador (conserva tus datos). No pide administrador.
 - **Release automático:** al subir una etiqueta `vX.Y.Z`, GitHub compila los `.exe`, prueba el instalador (instala, ejecuta y desinstala en silencio), calcula SHA-256, genera el SBOM y la atestación de procedencia, y publica todo con notas.

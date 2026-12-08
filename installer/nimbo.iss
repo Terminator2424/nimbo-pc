@@ -48,6 +48,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; GroupDescription: "Accesos directos:"; Flags: unchecked
 Name: "autostart"; Description: "Iniciar Nimbo con Windows (en la bandeja, en modo simulación hasta que actives «Mover de verdad»)"; GroupDescription: "Inicio:"
+Name: "contextmenu"; Description: "Agregar «Fijar en Nimbo» al clic derecho de archivos y carpetas (en Windows 11: Mostrar más opciones)"; GroupDescription: "Explorador de archivos:"
 Name: "addtopath"; Description: "Usar Nimbo-cli desde cualquier terminal (agrega la carpeta al PATH)"; GroupDescription: "Línea de comandos:"; Flags: unchecked
 
 [Files]
@@ -62,6 +63,14 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\Nimbo.exe"; Tasks: desktopi
 
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Nimbo"; ValueData: """{app}\Nimbo.exe"" --tray"; Flags: uninsdeletevalue; Tasks: autostart
+
+; Clic derecho (menú clásico; en Windows 11 aparece en «Mostrar más opciones»). Solo HKCU: sin administrador y sobrevive a las actualizaciones de Windows.
+Root: HKCU; Subkey: "Software\Classes\*\shell\NimboPin"; ValueType: string; ValueName: ""; ValueData: "Fijar en Nimbo (no moverlo)"; Flags: uninsdeletekey; Tasks: contextmenu
+Root: HKCU; Subkey: "Software\Classes\*\shell\NimboPin"; ValueType: string; ValueName: "Icon"; ValueData: """{app}\Nimbo.exe"""; Tasks: contextmenu
+Root: HKCU; Subkey: "Software\Classes\*\shell\NimboPin\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Nimbo.exe"" --shell-pin ""%1"""; Tasks: contextmenu
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\NimboPin"; ValueType: string; ValueName: ""; ValueData: "Fijar en Nimbo (no moverlo)"; Flags: uninsdeletekey; Tasks: contextmenu
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\NimboPin"; ValueType: string; ValueName: "Icon"; ValueData: """{app}\Nimbo.exe"""; Tasks: contextmenu
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\NimboPin\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Nimbo.exe"" --shell-pin ""%1"""; Tasks: contextmenu
 
 [Run]
 Filename: "{app}\Nimbo.exe"; Description: "Abrir Nimbo ahora"; Flags: nowait postinstall skipifsilent
@@ -118,6 +127,6 @@ begin
   if CurUninstallStep = usPostUninstall then
   begin
     RemoveFromPath(ExpandConstant('{app}'));
-    if not UninstallSilent then MsgBox('Nimbo se desinstaló. Tu historial, reglas y configuración se conservaron en %LOCALAPPDATA%\Nimbo por si lo instalas de nuevo; puedes borrar esa carpeta si no los quieres.', mbInformation, MB_OK);
+    MsgBox('Nimbo se desinstaló. Tu historial, reglas y configuración se conservaron en %LOCALAPPDATA%\Nimbo por si lo instalas de nuevo; puedes borrar esa carpeta si no los quieres.', mbInformation, MB_OK);
   end;
 end;

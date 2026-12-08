@@ -20,7 +20,7 @@ import customtkinter as ctk
 
 from . import __version__
 from . import ai as ailib
-from . import autostart, keystore
+from . import autostart, keystore, pins
 from . import config as cfg
 from . import db as database
 from . import theme
@@ -86,7 +86,7 @@ def where(src: str, dst: str) -> str:
 class ListEditor(ctk.CTkFrame):
     """Lista de carpetas guardada en config.json (protegidas / de entrada)."""
 
-    def __init__(self, master, st: Style, key: str, title: str, hint: str, on_change):
+    def __init__(self, master, st: Style, key: str, title: str, hint: str, on_change, files: bool = False):
         super().__init__(master, fg_color=st.C.CARD, corner_radius=16)
         self.st, self.key, self.on_change = st, key, on_change
         ctk.CTkLabel(self, text=title, font=st.headline, text_color=st.C.TEXT, anchor="w").pack(
@@ -97,7 +97,11 @@ class ListEditor(ctk.CTkFrame):
         ).pack(fill="x", padx=18, pady=(0, 6))
         self.rows = ctk.CTkFrame(self, fg_color="transparent", height=1)
         self.rows.pack(fill="x", padx=14)
-        button(self, st, "＋  Agregar carpeta…", self.add, "text").pack(anchor="w", padx=10, pady=(2, 10))
+        bar = ctk.CTkFrame(self, fg_color="transparent")
+        bar.pack(anchor="w", padx=0, pady=(2, 10))
+        if files:
+            button(bar, st, "＋  Agregar archivo…", self.add_files, "text").pack(side="left", padx=10)
+        button(bar, st, "＋  Agregar carpeta…", self.add, "text").pack(side="left", padx=10)
         self.render()
 
     def values(self) -> list[str]:
@@ -129,6 +133,15 @@ class ListEditor(ctk.CTkFrame):
         if d:
             vals = self.values()
             vals.append(str(Path(d)))
+            cfg.save_user_config({self.key: vals})
+            self.render()
+            self.on_change()
+
+    def add_files(self) -> None:
+        chosen = filedialog.askopenfilenames()
+        if chosen:
+            vals = self.values()
+            vals += [str(Path(f)) for f in chosen if str(Path(f)) not in vals]
             cfg.save_user_config({self.key: vals})
             self.render()
             self.on_change()
@@ -349,6 +362,7 @@ class App(ctk.CTk):
         st, C = self.st, self.st.C
         act = header(page, st, "Plan", "Esto es lo que ordenaré. Nada se mueve hasta que lo confirmes.")
         button(act, st, "Actualizar", self.refresh_plan, "secondary", 110).pack(side="right")
+        button(act, st, "Fijar archivo…", self.pin_file_dialog, "secondary", 140).pack(side="right", padx=(0, 6))
         button(act, st, "¿Por qué no mueve el resto?", self.show_skipped, "text", 210).pack(side="right", padx=(0, 6))
         stats = ctk.CTkFrame(page, fg_color="transparent")
         stats.pack(fill="x", pady=(0, 12))
@@ -363,6 +377,18 @@ class App(ctk.CTk):
         self.btn_move.pack(side="right")
         self.plan_list = ItemList(page, st, "Todo en orden", "No hay nada que ordenar ahora mismo.")
         self.plan_list.pack(fill="both", expand=True)
+
+    def pin_file_dialog(self) -> None:
+        """Elegir archivos que Nimbo nunca debe mover (p. ej. un Excel importante en el Escritorio)."""
+        desk = cfg.windows_known_folders().get("Desktop")
+        chosen = filedialog.askopenfilenames(
+            title="Archivos que Nimbo no debe mover", initialdir=str(desk or Path.home())
+        )
+        if not chosen:
+            return
+        pins.pin(chosen)
+        self.reload_context()
+        self.refresh_plan()
 
     def refresh_plan(self, sync: bool = False) -> None:
         """Recalcula el plan. Por defecto en segundo plano mostrando esqueletos (la ventana no se congela)."""
@@ -877,6 +903,16 @@ class App(ctk.CTk):
                 command=lambda h=hexv: self._set_accent(h),
             ).pack(side="left", padx=4)
 
+        self.pin_editor = ListEditor(
+            scroll,
+            st,
+            "pinned_files",
+            "Archivos fijados",
+            "Se quedan donde están, siempre (por ejemplo un Excel importante en el Escritorio). Nimbo no los mueve.",
+            self.reload_context,
+            files=True,
+        )
+        self.pin_editor.pack(fill="x", pady=(0, 12))
         self.prot_editor = ListEditor(
             scroll,
             st,
