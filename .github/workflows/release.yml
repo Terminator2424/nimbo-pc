@@ -73,7 +73,7 @@ jobs:
           python scripts\release_notes.py $env:VERSION
       - uses: actions/attest-build-provenance@v2
         with: { subject-path: "dist/*.exe" }
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           name: Nimbo ${{ env.VERSION }}
           body_path: release-notes.md
