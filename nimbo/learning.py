@@ -12,6 +12,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import config as cfg
+from .i18n import tr
 from .pathutil import io_path, is_under, norm
 from .scanner import classify, origin_hint
 
@@ -88,6 +89,13 @@ def detect_corrections(conn: sqlite3.Connection, search_roots: list[Path], inbox
             continue
         hint = origin_hint(name) or ""
         add_rule(conn, ext, new_dir, hint, source="learned")
-        learned.append(f"Aprendí: archivos {ext}{' (' + hint + ')' if hint else ''} -> {new_dir}")
+        learned.append(
+            tr(
+                "Aprendí: archivos {ext}{v0} -> {new_dir}",
+                ext=ext,
+                v0=" (" + hint + ")" if hint else "",
+                new_dir=new_dir,
+            )
+        )
     conn.commit()
     return learned

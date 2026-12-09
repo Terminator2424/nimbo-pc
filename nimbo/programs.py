@@ -6,6 +6,7 @@ En otros sistemas devuelve listas vacías con una nota; los parse_* son puros.
 """
 
 from __future__ import annotations
+from .i18n import tr
 
 import json
 import os
@@ -121,7 +122,7 @@ def parse_winget_export(raw: str) -> list[dict]:
 
 def run_winget_export() -> tuple[list[dict], str | None, str | None]:
     if not shutil.which("winget"):
-        return [], None, "winget no está disponible."
+        return [], None, tr("winget no está disponible.")
     tmp = Path(tempfile.mkdtemp()) / "winget.json"
     try:
         subprocess.run(
@@ -132,11 +133,11 @@ def run_winget_export() -> tuple[list[dict], str | None, str | None]:
         )
         raw = tmp.read_text(encoding="utf-8-sig") if tmp.exists() else None
     except (OSError, subprocess.SubprocessError) as e:
-        return [], None, f"winget export falló: {e}"
+        return [], None, tr("winget export falló: {e}", e=e)
     finally:
         shutil.rmtree(tmp.parent, ignore_errors=True)
     if not raw:
-        return [], None, "winget export no produjo datos."
+        return [], None, tr("winget export no produjo datos.")
     return parse_winget_export(raw), raw, None
 
 
@@ -172,7 +173,7 @@ def read_store_apps() -> tuple[list[dict], str | None]:
     try:
         out = subprocess.run(cmd, capture_output=True, text=True, timeout=120, check=False).stdout  # nosec B603 B607 - argumentos fijos
     except (OSError, subprocess.SubprocessError) as e:
-        return [], f"No pude leer apps de la Tienda: {e}"
+        return [], tr("No pude leer apps de la Tienda: {e}", e=e)
     return parse_appx_json(out), None
 
 
@@ -277,7 +278,7 @@ def read_steam_games(steam_dirs: list[Path] | None = None) -> list[dict]:
 def collect_all(use_winget: bool = True) -> ProgramsResult:
     res = ProgramsResult()
     if os.name != "nt":
-        res.notes.append("Este sistema no es Windows: el inventario de programas solo funciona en Windows.")
+        res.notes.append(tr("Este sistema no es Windows: el inventario de programas solo funciona en Windows."))
     res.programs += read_uninstall_registry()
     if use_winget:
         pk, raw, note = run_winget_export()

@@ -5,6 +5,7 @@ En otros sistemas no se guarda nada: se usa la variable de entorno.
 """
 
 from __future__ import annotations
+from .i18n import tr
 
 import base64
 import ctypes
@@ -42,7 +43,7 @@ class DPAPIBackend:
             else fn(ctypes.byref(blob_in), "Nimbo", None, None, None, 0, ctypes.byref(blob_out))
         )
         if not ok:
-            raise OSError(f"{fn_name} falló")
+            raise OSError(tr("{fn_name} falló", fn_name=fn_name))
         try:
             return ctypes.string_at(blob_out.pbData, blob_out.cbData)
         finally:

@@ -11,3 +11,7 @@
 ## Dependencias
 
 Las versiones exactas (con hashes) están en `requirements.txt` y `requirements-dev.txt`. Tras cambiar `pyproject.toml` (o fusionar un PR de Dependabot), regenéralas con `scripts/relock.ps1`.
+
+## Textos e idiomas
+
+Todo texto visible se escribe en español dentro de `tr("...")` (de `nimbo/i18n.py`) y su traducción va en `nimbo/lang_en.py`; los datos variables se pasan como argumentos: `tr("Listo: {n} movidos", n=3)`. No traduzcas nombres de carpetas que Nimbo crea ni los prompts de la IA. Las pruebas (`tests/test_i18n.py`) fallan si falta una traducción o si cambian los `{marcadores}`. Para otro idioma: agrega su diccionario, súmalo a `SUPPORTED` y a `NAMES` en `i18n.py`, y una sección en `installer/nimbo.iss`.

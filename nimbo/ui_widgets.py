@@ -11,6 +11,7 @@ from typing import Any, Literal
 import customtkinter as ctk
 
 from . import theme
+from .i18n import tr
 
 
 class Style:
@@ -179,7 +180,7 @@ class ItemList(ctk.CTkFrame):
         self.items: list[dict] = []
         self._offset = 0.0
         self._mode = "items"  # items | empty | skeleton
-        self._empty = (empty_title, empty_text)
+        self._empty = (tr(empty_title), tr(empty_text) if empty_text else "")
         self._phase = 0
         self._job: str | None = None
         self._dirty = False
@@ -684,10 +685,10 @@ class Dialog(ctk.CTkToplevel):
         row = ctk.CTkFrame(self, fg_color="transparent")
         row.pack(fill="x", padx=28, pady=(26, 28))
         if cancel:
-            b = button(row, st, cancel, self._cancel, "secondary")
+            b = button(row, st, tr(cancel), self._cancel, "secondary")
             b.configure(height=44, corner_radius=22)
             b.pack(side="left", expand=True, fill="x", padx=(0, 6))
-        self.ok_btn = button(row, st, ok, self._ok, "danger" if destructive else "primary")
+        self.ok_btn = button(row, st, tr(ok), self._ok, "danger" if destructive else "primary")
         self.ok_btn.configure(height=44, corner_radius=22)
         self.ok_btn.pack(side="left", expand=True, fill="x", padx=(6 if cancel else 0, 0))
         self.protocol("WM_DELETE_WINDOW", self._cancel)

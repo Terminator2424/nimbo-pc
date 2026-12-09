@@ -17,6 +17,7 @@ from collections.abc import Sequence
 from collections.abc import Callable
 
 from . import config as cfg
+from .i18n import tr
 from .pathutil import clean_path, io_path, is_under, norm
 
 _REPARSE_POINT = 0x400
@@ -188,10 +189,10 @@ def scan(conn: sqlite3.Connection, options: ScanOptions, progress: ProgressFn | 
 
     def opaque_reason(path: str, name: str) -> str | None:
         if name.lower() in cfg.PROTECTED_DIR_NAMES:
-            return f"carpeta protegida ({name})"
+            return tr("carpeta protegida ({name})", name=name)
         n = norm(path)
         if any(is_under(n, e) for e in extra):
-            return "protegida por ti (config)"
+            return tr("protegida por ti (config)")
         return None
 
     def add_dir(
@@ -225,7 +226,7 @@ def scan(conn: sqlite3.Connection, options: ScanOptions, progress: ProgressFn | 
         for root_path in roots:
             root = str(root_path)
             if not root_path.is_dir():
-                res.warnings.append(f"No existe o no es carpeta: {root}")
+                res.warnings.append(tr("No existe o no es carpeta: {root}", root=root))
                 continue
             scanned_roots.append(root)
             add_dir(root, root, None, 0)

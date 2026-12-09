@@ -20,10 +20,11 @@ import customtkinter as ctk
 
 from . import __version__
 from . import ai as ailib
-from . import autostart, keystore, pins
+from . import autostart, i18n, keystore, pins
 from . import config as cfg
 from . import db as database
 from . import theme
+from .i18n import tr
 from .classifier import Plan, build_plan
 from .context import make_context
 from .journal import apply_plan, history, undo
@@ -69,8 +70,8 @@ def skipped_summary(skipped: list[dict], max_groups: int = 8) -> str:
         ejemplos = ", ".join(names[:3]) + ("…" if len(names) > 3 else "")
         lines.append(f"• {len(names)} × {reason}\n   {ejemplos}")
     if not lines:
-        lines.append("No hay archivos sueltos que se queden quietos.")
-    lines.append("Las carpetas no se mueven (los proyectos se reúnen en la pestaña Proyectos).")
+        lines.append(tr("No hay archivos sueltos que se queden quietos."))
+    lines.append(tr("Las carpetas no se mueven (los proyectos se reúnen en la pestaña Proyectos)."))
     return "\n\n".join(lines)
 
 
@@ -100,8 +101,8 @@ class ListEditor(ctk.CTkFrame):
         bar = ctk.CTkFrame(self, fg_color="transparent")
         bar.pack(anchor="w", padx=0, pady=(2, 10))
         if files:
-            button(bar, st, "＋  Agregar archivo…", self.add_files, "text").pack(side="left", padx=10)
-        button(bar, st, "＋  Agregar carpeta…", self.add, "text").pack(side="left", padx=10)
+            button(bar, st, tr("＋  Agregar archivo…"), self.add_files, "text").pack(side="left", padx=10)
+        button(bar, st, tr("＋  Agregar carpeta…"), self.add, "text").pack(side="left", padx=10)
         self.render()
 
     def values(self) -> list[str]:
@@ -261,7 +262,7 @@ class App(ctk.CTk):
         col = ctk.CTkFrame(top, fg_color="transparent")
         col.pack(side="left", padx=11)
         ctk.CTkLabel(col, text="Nimbo", font=st.title, text_color=C.TEXT, anchor="w").pack(anchor="w")
-        ctk.CTkLabel(col, text="Tu PC en orden", font=st.small, text_color=C.TEXT2, anchor="w").pack(anchor="w")
+        ctk.CTkLabel(col, text=tr("Tu PC en orden"), font=st.small, text_color=C.TEXT2, anchor="w").pack(anchor="w")
         self.nav_items: dict[str, tuple[ctk.CTkFrame, ctk.CTkLabel]] = {}
         for key, label, glyph, color in NAV:
             row = ctk.CTkFrame(self.side, fg_color="transparent", corner_radius=12, height=42)
@@ -278,7 +279,7 @@ class App(ctk.CTk):
                 font=st.headline,
             )
             tile.pack(side="left", padx=(10, 12), pady=7)
-            lab = ctk.CTkLabel(row, text=label, font=st.body, text_color=C.TEXT, anchor="w")
+            lab = ctk.CTkLabel(row, text=tr(label), font=st.body, text_color=C.TEXT, anchor="w")
             lab.pack(side="left", fill="x", expand=True)
             for w in (row, tile, lab):
                 w.bind("<Button-1>", lambda _e, k=key: self.show(k))
@@ -286,11 +287,15 @@ class App(ctk.CTk):
             self.nav_items[key] = (row, lab)
         spacer = ctk.CTkFrame(self.side, fg_color="transparent")
         spacer.pack(fill="both", expand=True)
-        self.side_status = ctk.CTkLabel(self.side, text="● En pausa", font=st.small, text_color=C.TEXT2, anchor="w")
+        self.side_status = ctk.CTkLabel(self.side, text=tr("● En pausa"), font=st.small, text_color=C.TEXT2, anchor="w")
         self.side_status.pack(fill="x", padx=24, pady=(0, 4))
-        ctk.CTkLabel(self.side, text=f"Versión {__version__}", font=st.small, text_color=C.TEXT2, anchor="w").pack(
-            fill="x", padx=24, pady=(0, 18)
-        )
+        ctk.CTkLabel(
+            self.side,
+            text=tr("Versión {__version__}", __version__=__version__),
+            font=st.small,
+            text_color=C.TEXT2,
+            anchor="w",
+        ).pack(fill="x", padx=24, pady=(0, 18))
 
     def show(self, key: str) -> None:
         self.current = key
@@ -328,7 +333,16 @@ class App(ctk.CTk):
         kind: str = "question",
         cancel: str | None = "Cancelar",
     ) -> bool:
-        d = Dialog(self, self.st, title, msg, ok=ok, cancel=cancel, destructive=destructive, kind=kind)
+        d = Dialog(
+            self,
+            self.st,
+            title,
+            msg,
+            ok=tr(ok),
+            cancel=tr(cancel) if cancel else None,
+            destructive=destructive,
+            kind=kind,
+        )
         self.wait_window(d)
         return d.result
 
@@ -360,29 +374,31 @@ class App(ctk.CTk):
     # ------------------------------------------------------------------- plan
     def _page_plan(self, page) -> None:
         st, C = self.st, self.st.C
-        act = header(page, st, "Plan", "Esto es lo que ordenaré. Nada se mueve hasta que lo confirmes.")
-        button(act, st, "Actualizar", self.refresh_plan, "secondary", 110).pack(side="right")
-        button(act, st, "Fijar archivo…", self.pin_file_dialog, "secondary", 140).pack(side="right", padx=(0, 6))
-        button(act, st, "¿Por qué no mueve el resto?", self.show_skipped, "text", 210).pack(side="right", padx=(0, 6))
+        act = header(page, st, tr("Plan"), tr("Esto es lo que ordenaré. Nada se mueve hasta que lo confirmes."))
+        button(act, st, tr("Actualizar"), self.refresh_plan, "secondary", 110).pack(side="right")
+        button(act, st, tr("Fijar archivo…"), self.pin_file_dialog, "secondary", 140).pack(side="right", padx=(0, 6))
+        button(act, st, tr("¿Por qué no mueve el resto?"), self.show_skipped, "text", 210).pack(
+            side="right", padx=(0, 6)
+        )
         stats = ctk.CTkFrame(page, fg_color="transparent")
         stats.pack(fill="x", pady=(0, 12))
-        self.stat_move = self._stat(stats, "Para mover", 0, C.ACCENT)
-        self.stat_stay = self._stat(stats, "Se quedan quietos", 1, C.TEXT)
-        self.stat_size = self._stat(stats, "Tamaño a mover", 2, C.TEXT)
+        self.stat_move = self._stat(stats, tr("Para mover"), 0, C.ACCENT)
+        self.stat_stay = self._stat(stats, tr("Se quedan quietos"), 1, C.TEXT)
+        self.stat_size = self._stat(stats, tr("Tamaño a mover"), 2, C.TEXT)
         bar = ctk.CTkFrame(page, fg_color="transparent")
         bar.pack(side="bottom", fill="x", pady=(10, 0))
-        button(bar, st, "Todo", lambda: self.mark_all(True), "text", 70).pack(side="left")
-        button(bar, st, "Ninguno", lambda: self.mark_all(False), "text", 90).pack(side="left")
-        self.btn_move = button(bar, st, "Mover", self.move_checked, "primary", 220)
+        button(bar, st, tr("Todo"), lambda: self.mark_all(True), "text", 70).pack(side="left")
+        button(bar, st, tr("Ninguno"), lambda: self.mark_all(False), "text", 90).pack(side="left")
+        self.btn_move = button(bar, st, tr("Mover"), self.move_checked, "primary", 220)
         self.btn_move.pack(side="right")
-        self.plan_list = ItemList(page, st, "Todo en orden", "No hay nada que ordenar ahora mismo.")
+        self.plan_list = ItemList(page, st, tr("Todo en orden"), tr("No hay nada que ordenar ahora mismo."))
         self.plan_list.pack(fill="both", expand=True)
 
     def pin_file_dialog(self) -> None:
         """Elegir archivos que Nimbo nunca debe mover (p. ej. un Excel importante en el Escritorio)."""
         desk = cfg.windows_known_folders().get("Desktop")
         chosen = filedialog.askopenfilenames(
-            title="Archivos que Nimbo no debe mover", initialdir=str(desk or Path.home())
+            title=tr("Archivos que Nimbo no debe mover"), initialdir=str(desk or Path.home())
         )
         if not chosen:
             return
@@ -433,7 +449,7 @@ class App(ctk.CTk):
             self.plan_list.add(
                 str(i),
                 os.path.basename(m.src),
-                f"{where(m.src, m.dst)}   ·   {m.reason}",
+                tr("{v0}   ·   {v1}", v0=where(m.src, m.dst), v1=m.reason),
                 glyph,
                 color,
                 f"{m.confidence:.0%}",
@@ -453,7 +469,12 @@ class App(ctk.CTk):
 
     def show_skipped(self) -> None:
         d = Dialog(
-            self, self.st, "Lo que se queda quieto", skipped_summary(self.plan.skipped), ok="Entendido", cancel=None
+            self,
+            self.st,
+            tr("Lo que se queda quieto"),
+            skipped_summary(self.plan.skipped),
+            ok=tr("Entendido"),
+            cancel=None,
         )
         self.wait_window(d)
 
@@ -462,7 +483,7 @@ class App(ctk.CTk):
         self.stat_move.configure(text=fmt_int(len(chosen)))
         self.stat_size.configure(text=fmt_size(sum(m.size for m in chosen)))
         self.btn_move.configure(
-            text=f"Mover {len(chosen)} archivo{'s' if len(chosen) != 1 else ''}",
+            text=tr("Mover {v0} archivo{v1}", v0=len(chosen), v1="s" if len(chosen) != 1 else ""),
             state="normal" if chosen else "disabled",
         )
 
@@ -474,12 +495,12 @@ class App(ctk.CTk):
     def move_checked(self) -> None:
         moves = [m for i, m in enumerate(self.plan.moves) if str(i) not in self.unchecked]
         if not moves:
-            self._info("No hay nada marcado.", "")
+            self._info(tr("No hay nada marcado."), "")
             return
         if not self._ask(
-            f"¿Mover {len(moves)} archivos?",
-            "Quedan guardados en el Historial y puedes deshacerlo cuando quieras.",
-            ok="Mover",
+            tr("¿Mover {v0} archivos?", v0=len(moves)),
+            tr("Quedan guardados en el Historial y puedes deshacerlo cuando quieras."),
+            ok=tr("Mover"),
         ):
             return
         res = apply_plan(
@@ -492,8 +513,13 @@ class App(ctk.CTk):
             note="ventana",
         )
         self._info(
-            f"Listo: {res.done} movidos",
-            f"{res.quarantined} duplicados a cuarentena · {len(res.skipped)} omitidos · {len(res.failed)} con error",
+            tr("Listo: {v0} movidos", v0=res.done),
+            tr(
+                "{v0} duplicados a cuarentena · {v1} omitidos · {v2} con error",
+                v0=res.quarantined,
+                v1=len(res.skipped),
+                v2=len(res.failed),
+            ),
         )
         self.refresh_plan()
         self.refresh_history()
@@ -501,16 +527,16 @@ class App(ctk.CTk):
     # -------------------------------------------------------------- historial
     def _page_history(self, page) -> None:
         st, C = self.st, self.st.C
-        act = header(page, st, "Historial", "De dónde a dónde se movió cada cosa. Todo se puede deshacer.")
-        button(act, st, "Deshacer todo", self.undo_all, "danger", 130).pack(side="right", padx=(8, 0))
-        button(act, st, "Último lote", self.undo_last, "secondary", 110).pack(side="right", padx=(8, 0))
-        self.btn_undo_sel = button(act, st, "Deshacer selección", self.undo_selected, "secondary", 160)
+        act = header(page, st, tr("Historial"), tr("De dónde a dónde se movió cada cosa. Todo se puede deshacer."))
+        button(act, st, tr("Deshacer todo"), self.undo_all, "danger", 130).pack(side="right", padx=(8, 0))
+        button(act, st, tr("Último lote"), self.undo_last, "secondary", 110).pack(side="right", padx=(8, 0))
+        self.btn_undo_sel = button(act, st, tr("Deshacer selección"), self.undo_selected, "secondary", 160)
         self.btn_undo_sel.pack(side="right")
         self.search_var = tk.StringVar()
         e = ctk.CTkEntry(
             page,
             textvariable=self.search_var,
-            placeholder_text="🔍  Buscar por nombre…",
+            placeholder_text=tr("🔍  Buscar por nombre…"),
             placeholder_text_color=C.TEXT2,
             height=38,
             corner_radius=19,
@@ -521,7 +547,7 @@ class App(ctk.CTk):
         )
         e.pack(fill="x", pady=(0, 10))
         e.bind("<KeyRelease>", lambda _e: self.refresh_history())
-        self.hist_list = ItemList(page, st, "Aún no hay movimientos", "Cuando Nimbo mueva algo, lo verás aquí.")
+        self.hist_list = ItemList(page, st, tr("Aún no hay movimientos"), tr("Cuando Nimbo mueva algo, lo verás aquí."))
         self.hist_list.pack(fill="both", expand=True)
 
     def refresh_history(self) -> None:
@@ -537,10 +563,16 @@ class App(ctk.CTk):
             self.hist_batch[key] = r["batch_id"]
             glyph, color = ACTION_STYLE.get(r["action"], ("•", "#8E8E93"))
             label, kind = STATUS_BADGE.get(r["status"], (r["status"], "gray"))
+            label = tr(label)
             self.hist_list.add(
                 key,
                 os.path.basename(r["dst"]),
-                f"{where(r['src'], r['dst'])}   ·   lote {r['batch_id']}   ·   {r['ts'].replace('T', ' ')[:16]}",
+                tr(
+                    "{v0}   ·   lote {v1}   ·   {v2}",
+                    v0=where(r["src"], r["dst"]),
+                    v1=r["batch_id"],
+                    v2=r["ts"].replace("T", " ")[:16],
+                ),
                 glyph,
                 color,
                 label,
@@ -557,27 +589,31 @@ class App(ctk.CTk):
 
     def _undo(self, **kw) -> None:
         r = undo(self.conn, **kw)
-        self._info(f"Restaurados: {r.restored}", f"{len(r.missing)} ya no estaban · {len(r.failed)} con error")
+        self._info(
+            f"Restaurados: {r.restored}", tr("{v0} ya no estaban · {v1} con error", v0=len(r.missing), v1=len(r.failed))
+        )
         self.refresh_history()
         self.refresh_plan()
 
     def undo_selected(self) -> None:
         if not self.hist_selected:
-            self._info("Toca un movimiento", "Selecciona uno de la lista para deshacer todo su lote.")
+            self._info(tr("Toca un movimiento"), tr("Selecciona uno de la lista para deshacer todo su lote."))
             return
         batch = self.hist_batch[self.hist_selected]
-        if self._ask(f"¿Deshacer el lote {batch}?", "Cada archivo vuelve a donde estaba.", ok="Deshacer"):
+        if self._ask(
+            tr("¿Deshacer el lote {batch}?", batch=batch), tr("Cada archivo vuelve a donde estaba."), ok=tr("Deshacer")
+        ):
             self._undo(batch_id=batch)
 
     def undo_last(self) -> None:
-        if self._ask("¿Deshacer el último lote?", "Cada archivo vuelve a donde estaba.", ok="Deshacer"):
+        if self._ask(tr("¿Deshacer el último lote?"), tr("Cada archivo vuelve a donde estaba."), ok=tr("Deshacer")):
             self._undo()
 
     def undo_all(self) -> None:
         if self._ask(
-            "¿Devolver TODO a su lugar?",
-            "Se deshacen todos los movimientos del historial.",
-            ok="Deshacer todo",
+            tr("¿Devolver TODO a su lugar?"),
+            tr("Se deshacen todos los movimientos del historial."),
+            ok=tr("Deshacer todo"),
             destructive=True,
         ):
             self._undo(everything=True)
@@ -588,30 +624,34 @@ class App(ctk.CTk):
         act = header(
             page,
             st,
-            "Proyectos",
-            "Los encuentro por su contenido (git, package.json…), aunque se llamen 1234567. Nada se mueve sin confirmar.",
+            tr("Proyectos"),
+            tr(
+                "Los encuentro por su contenido (git, package.json…), aunque se llamen 1234567. Nada se mueve sin confirmar."
+            ),
         )
-        button(act, st, "Todos los discos", lambda: self.find_projects(True), "secondary", 150).pack(
+        button(act, st, tr("Todos los discos"), lambda: self.find_projects(True), "secondary", 150).pack(
             side="right", padx=(8, 0)
         )
-        button(act, st, "Buscar en mi usuario", lambda: self.find_projects(False), "primary", 180).pack(side="right")
+        button(act, st, tr("Buscar en mi usuario"), lambda: self.find_projects(False), "primary", 180).pack(
+            side="right"
+        )
         bar = ctk.CTkFrame(page, fg_color="transparent")
         bar.pack(side="bottom", fill="x", pady=(10, 0))
         rn = ctk.CTkFrame(bar, fg_color="transparent")
         rn.pack(side="left")
         self.proj_rename = IOSSwitch(rn, st, bg=st.C.BG)
         self.proj_rename.pack(side="left")
-        ctk.CTkLabel(rn, text="Nombrar según el contenido", font=st.body, text_color=st.C.TEXT).pack(
+        ctk.CTkLabel(rn, text=tr("Nombrar según el contenido"), font=st.body, text_color=st.C.TEXT).pack(
             side="left", padx=10
         )
-        self.btn_gather = button(bar, st, "Reunir en Proyectos", self.gather_checked, "primary", 220)
+        self.btn_gather = button(bar, st, tr("Reunir en Proyectos"), self.gather_checked, "primary", 220)
         self.btn_gather.pack(side="right")
-        self.proj_list = ItemList(page, st, "Busca tus proyectos", "Pulsa «Buscar en mi usuario» para empezar.")
+        self.proj_list = ItemList(page, st, tr("Busca tus proyectos"), tr("Pulsa «Buscar en mi usuario» para empezar."))
         self.proj_list.pack(fill="both", expand=True)
-        self.proj_list.show_empty("Busca tus proyectos", "Pulsa «Buscar en mi usuario» para empezar.")
+        self.proj_list.show_empty(tr("Busca tus proyectos"), tr("Pulsa «Buscar en mi usuario» para empezar."))
 
     def find_projects(self, all_drives: bool) -> None:
-        self.toast("Buscando proyectos… puede tardar en discos grandes.")
+        self.toast(tr("Buscando proyectos… puede tardar en discos grandes."))
         self.proj_list.show_skeleton()
 
         def work():
@@ -633,18 +673,18 @@ class App(ctk.CTk):
         self.proj_unchecked.clear()
         self.proj_list.clear()
         if not found:
-            self.proj_list.show_empty("No encontré proyectos", "Prueba con «Todos los discos».")
+            self.proj_list.show_empty(tr("No encontré proyectos"), tr("Prueba con «Todos los discos»."))
         glyph, color = theme.category_style("proyecto")
         for i, p in enumerate(found):
             warn = (
-                "tiene entorno virtual: no se moverá"
+                tr("tiene entorno virtual: no se moverá")
                 if p.venvs
-                else ("pistas débiles: no se moverá" if p.confidence != "alta" else "")
+                else (tr("pistas débiles: no se moverá") if p.confidence != "alta" else "")
             )
-            sub = f"{ellipsize(p.path, 70)}   ·   {', '.join(p.kinds)}   ·   {fmt_size(p.size)}"
+            sub = tr("{v0}   ·   {v1}   ·   {v2}", v0=ellipsize(p.path, 70), v1=", ".join(p.kinds), v2=fmt_size(p.size))
             self.proj_list.add(
                 str(i),
-                p.name_guess + ("   (nombre confuso)" if p.cryptic else ""),
+                p.name_guess + (tr("   (nombre confuso)") if p.cryptic else ""),
                 sub,
                 glyph,
                 color,
@@ -662,25 +702,29 @@ class App(ctk.CTk):
 
     def _update_gather(self) -> None:
         n = len(self.projects) - len(self.proj_unchecked)
-        self.btn_gather.configure(text=f"Reunir {max(n, 0)} en Proyectos", state="normal" if n > 0 else "disabled")
+        self.btn_gather.configure(
+            text=tr("Reunir {v0} en Proyectos", v0=max(n, 0)), state="normal" if n > 0 else "disabled"
+        )
 
     def gather_checked(self) -> None:
         chosen = [p for i, p in enumerate(self.projects) if str(i) not in self.proj_unchecked]
         plan = plan_gather(chosen, self.layout.projects, self.protection, rename=bool(self.proj_rename.get()))
         if not plan.moves:
-            self._info("Nada que mover", "Los marcados ya están en su sitio, protegidos u omitidos.")
+            self._info(tr("Nada que mover"), tr("Los marcados ya están en su sitio, protegidos u omitidos."))
             return
         if not self._ask(
-            f"¿Reunir {len(plan.moves)} proyectos?",
-            f"Van a {self.layout.projects}. Cada carpeta se renombra entera en el mismo disco, sin copiar ni borrar. "
-            "Verifico que el contenido y git queden idénticos y, si algo falla, lo devuelvo solo.",
-            ok="Reunir",
+            tr("¿Reunir {v0} proyectos?", v0=len(plan.moves)),
+            tr(
+                "Van a {v0}. Cada carpeta se renombra entera en el mismo disco, sin copiar ni borrar. Verifico que el contenido y git queden idénticos y, si algo falla, lo devuelvo solo.",
+                v0=self.layout.projects,
+            ),
+            ok=tr("Reunir"),
         ):
             return
         res = execute_gather(self.conn, plan, log=lambda m: None)
         self._info(
             f"Listo: {res.moved} verificados",
-            f"{len(res.reverted)} revertidos solos · {len(res.failed)} fallidos (sin cambios)",
+            tr("{v0} revertidos solos · {v1} fallidos (sin cambios)", v0=len(res.reverted), v1=len(res.failed)),
         )
         self.refresh_history()
 
@@ -688,14 +732,19 @@ class App(ctk.CTk):
     def _page_ai(self, page) -> None:
         st = self.st
         act = header(
-            page, st, "Sugerencias", "La IA local solo sugiere para lo ambiguo. Nada se mueve sin tu aprobación."
+            page,
+            st,
+            tr("Sugerencias"),
+            tr("La IA local solo sugiere para lo ambiguo. Nada se mueve sin tu aprobación."),
         )
-        button(act, st, "Pedir sugerencias", self.ask_ai, "primary", 170).pack(side="right")
+        button(act, st, tr("Pedir sugerencias"), self.ask_ai, "primary", 170).pack(side="right")
         bar = ctk.CTkFrame(page, fg_color="transparent")
         bar.pack(side="bottom", fill="x", pady=(10, 0))
-        button(bar, st, "Rechazar", lambda: self.resolve_ai(False), "secondary", 130).pack(side="left")
-        button(bar, st, "Aceptar y mover", lambda: self.resolve_ai(True), "primary", 190).pack(side="right")
-        self.ai_list = ItemList(page, st, "Sin sugerencias pendientes", "Pulsa «Pedir sugerencias» cuando quieras.")
+        button(bar, st, tr("Rechazar"), lambda: self.resolve_ai(False), "secondary", 130).pack(side="left")
+        button(bar, st, tr("Aceptar y mover"), lambda: self.resolve_ai(True), "primary", 190).pack(side="right")
+        self.ai_list = ItemList(
+            page, st, tr("Sin sugerencias pendientes"), tr("Pulsa «Pedir sugerencias» cuando quieras.")
+        )
         self.ai_list.pack(fill="both", expand=True)
 
     def refresh_ai(self) -> None:
@@ -710,7 +759,7 @@ class App(ctk.CTk):
             self.ai_list.add(
                 str(r["id"]),
                 os.path.basename(r["src"]),
-                f"→ {r['label']}   ·   {r['reason'] or ''}",
+                tr("→ {v0}   ·   {v1}", v0=r["label"], v1=r["reason"] or ""),
                 glyph,
                 color,
                 f"{(r['confidence'] or 0):.0%}",
@@ -727,10 +776,10 @@ class App(ctk.CTk):
     def ask_ai(self) -> None:
         conf, problem = ailib.ai_status()
         if not conf:
-            if self._ask("La IA no está lista", f"{problem}", ok="Ir a Ajustes", kind="warning"):
+            if self._ask(tr("La IA no está lista"), f"{problem}", ok=tr("Ir a Ajustes"), kind="warning"):
                 self.show("ajustes")
             return
-        self.toast("Consultando a la IA… puede tardar unos segundos.")
+        self.toast(tr("Consultando a la IA… puede tardar unos segundos."))
         self.ai_list.show_skeleton()
 
         def work():
@@ -749,7 +798,7 @@ class App(ctk.CTk):
     def resolve_ai(self, accept: bool) -> None:
         ids = sorted(self.ai_selected)
         if not ids:
-            self._info("Toca las sugerencias", "Selecciona una o varias de la lista.")
+            self._info(tr("Toca las sugerencias"), tr("Selecciona una o varias de la lista."))
             return
         ailib.resolve(self.conn, ids, accept, self.layout, self.protection, self.inbox)
         self.refresh_ai()
@@ -758,15 +807,17 @@ class App(ctk.CTk):
     # -------------------------------------------------------------- vigilante
     def _page_watch(self, page) -> None:
         st, C = self.st, self.st.C
-        header(page, st, "Vigilante", "Ordena solo lo nuevo que llegue a Descargas y Escritorio.")
+        header(page, st, tr("Vigilante"), tr("Ordena solo lo nuevo que llegue a Descargas y Escritorio."))
         c1 = card(page, st)
         c1.pack(fill="x", pady=(0, 10))
         r1 = ctk.CTkFrame(c1, fg_color="transparent")
         r1.pack(fill="x", padx=20, pady=16)
         t = ctk.CTkFrame(r1, fg_color="transparent")
         t.pack(side="left")
-        ctk.CTkLabel(t, text="Vigilar mis carpetas", font=st.headline, text_color=C.TEXT, anchor="w").pack(anchor="w")
-        self.watch_status = ctk.CTkLabel(t, text="● En pausa", font=st.small, text_color=C.TEXT2, anchor="w")
+        ctk.CTkLabel(t, text=tr("Vigilar mis carpetas"), font=st.headline, text_color=C.TEXT, anchor="w").pack(
+            anchor="w"
+        )
+        self.watch_status = ctk.CTkLabel(t, text=tr("● En pausa"), font=st.small, text_color=C.TEXT2, anchor="w")
         self.watch_status.pack(anchor="w")
         self.watch_switch = IOSSwitch(r1, st, command=self.toggle_watch)
         self.watch_switch.pack(side="right")
@@ -776,10 +827,10 @@ class App(ctk.CTk):
         r2.pack(fill="x", padx=20, pady=16)
         t2 = ctk.CTkFrame(r2, fg_color="transparent")
         t2.pack(side="left")
-        ctk.CTkLabel(t2, text="Mover de verdad", font=st.headline, text_color=C.TEXT, anchor="w").pack(anchor="w")
+        ctk.CTkLabel(t2, text=tr("Mover de verdad"), font=st.headline, text_color=C.TEXT, anchor="w").pack(anchor="w")
         ctk.CTkLabel(
             t2,
-            text="Apagado: solo simula y te cuenta lo que haría. Encendido: mueve y lo guarda en el Historial.",
+            text=tr("Apagado: solo simula y te cuenta lo que haría. Encendido: mueve y lo guarda en el Historial."),
             font=st.small,
             text_color=C.TEXT2,
             anchor="w",
@@ -790,7 +841,7 @@ class App(ctk.CTk):
         self.apply_switch.pack(side="right")
         if cfg.load_user_config().get("watch_apply", False):
             self.apply_switch.select()
-        ctk.CTkLabel(page, text="Actividad", font=st.headline, text_color=C.TEXT2, anchor="w").pack(
+        ctk.CTkLabel(page, text=tr("Actividad"), font=st.headline, text_color=C.TEXT2, anchor="w").pack(
             anchor="w", pady=(6, 4)
         )
         self.log_box = ctk.CTkTextbox(
@@ -802,18 +853,20 @@ class App(ctk.CTk):
         C = self.st.C
         real = bool(self.apply_switch.get())
         if not on:
-            text, color = "● En pausa", C.TEXT2
+            text, color = tr("● En pausa"), C.TEXT2
         elif real:
-            text, color = "● Vigilando · moviendo", C.GREEN
+            text, color = tr("● Vigilando · moviendo"), C.GREEN
         else:
-            text, color = "● Vigilando · solo simula", C.ORANGE
+            text, color = tr("● Vigilando · solo simula"), C.ORANGE
         for lab in (self.watch_status, self.side_status):
             lab.configure(text=text, text_color=color)
 
     def save_apply(self) -> None:
         cfg.save_user_config({"watch_apply": bool(self.apply_switch.get())})
-        self.log("Modo: " + ("MOVIENDO de verdad" if self.apply_switch.get() else "solo simulación"))
-        self.toast("Moviendo de verdad: todo queda en el Historial." if self.apply_switch.get() else "Solo simulación.")
+        self.log(tr("Modo: ") + (tr("MOVIENDO de verdad") if self.apply_switch.get() else tr("solo simulación")))
+        self.toast(
+            tr("Moviendo de verdad: todo queda en el Historial.") if self.apply_switch.get() else tr("Solo simulación.")
+        )
         self._paint_watch_status(
             bool(self.watch_thread and self.watch_thread.is_alive() and not self.stop_event.is_set())
         )
@@ -831,11 +884,11 @@ class App(ctk.CTk):
             self.stop_event.clear()
             self.watch_thread = threading.Thread(target=self._watch_worker, daemon=True)
             self.watch_thread.start()
-            self.log("Vigilante iniciado.")
+            self.log(tr("Vigilante iniciado."))
             self._paint_watch_status(True)
         else:
             self.stop_event.set()
-            self.log("Vigilante detenido.")
+            self.log(tr("Vigilante detenido."))
             self._paint_watch_status(False)
 
     def _sleep(self, seconds: float) -> None:
@@ -864,25 +917,33 @@ class App(ctk.CTk):
     # --------------------------------------------------------------- ajustes
     def _page_settings(self, page) -> None:
         st, C = self.st, self.st.C
-        header(page, st, "Ajustes", "Apariencia, carpetas y servicios.")
+        header(page, st, tr("Ajustes"), tr("Apariencia, carpetas y servicios."))
         scroll = ctk.CTkScrollableFrame(page, fg_color="transparent", corner_radius=0)
         scroll.pack(fill="both", expand=True)
         self.settings_scroll = scroll
 
+        lg = card(scroll, st)
+        lg.pack(fill="x", pady=(0, 12))
+        ctk.CTkLabel(lg, text="Idioma / Language", font=st.headline, text_color=C.TEXT, anchor="w").pack(
+            anchor="w", padx=18, pady=(14, 6)
+        )
+        names = [i18n.NAMES[c] for c in i18n.SUPPORTED]
+        Segmented(lg, st, names, i18n.NAMES[i18n.current()], self._set_language).pack(anchor="w", padx=18, pady=(0, 14))
+
         ap = card(scroll, st)
         ap.pack(fill="x", pady=(0, 12))
-        ctk.CTkLabel(ap, text="Apariencia", font=st.headline, text_color=C.TEXT, anchor="w").pack(
+        ctk.CTkLabel(ap, text=tr("Apariencia"), font=st.headline, text_color=C.TEXT, anchor="w").pack(
             anchor="w", padx=18, pady=(14, 6)
         )
         seg = Segmented(
             ap,
             st,
-            ["Sistema", "Claro", "Oscuro"],
-            {"system": "Sistema", "light": "Claro", "dark": "Oscuro"}[self.th["mode"]],
+            [tr("Sistema"), tr("Claro"), tr("Oscuro")],
+            {"system": tr("Sistema"), "light": tr("Claro"), "dark": tr("Oscuro")}[self.th["mode"]],
             self._set_mode,
         )
         seg.pack(anchor="w", padx=18)
-        ctk.CTkLabel(ap, text="Color de acento", font=st.small, text_color=C.TEXT2, anchor="w").pack(
+        ctk.CTkLabel(ap, text=tr("Color de acento"), font=st.small, text_color=C.TEXT2, anchor="w").pack(
             anchor="w", padx=18, pady=(12, 4)
         )
         sw = ctk.CTkFrame(ap, fg_color="transparent")
@@ -907,8 +968,10 @@ class App(ctk.CTk):
             scroll,
             st,
             "pinned_files",
-            "Archivos fijados",
-            "Se quedan donde están, siempre (por ejemplo un Excel importante en el Escritorio). Nimbo no los mueve.",
+            tr("Archivos fijados"),
+            tr(
+                "Se quedan donde están, siempre (por ejemplo un Excel importante en el Escritorio). Nimbo no los mueve."
+            ),
             self.reload_context,
             files=True,
         )
@@ -917,8 +980,8 @@ class App(ctk.CTk):
             scroll,
             st,
             "extra_protected",
-            "Carpetas protegidas",
-            "Nunca se tocan. Steam, proyectos y carpetas del sistema ya están protegidos.",
+            tr("Carpetas protegidas"),
+            tr("Nunca se tocan. Steam, proyectos y carpetas del sistema ya están protegidos."),
             self.reload_context,
         )
         self.prot_editor.pack(fill="x", pady=(0, 12))
@@ -926,8 +989,8 @@ class App(ctk.CTk):
             scroll,
             st,
             "inbox",
-            "Carpetas que vigilo",
-            "Si no agregas ninguna, uso Descargas y Escritorio.",
+            tr("Carpetas que vigilo"),
+            tr("Si no agregas ninguna, uso Descargas y Escritorio."),
             self.reload_context,
         )
         self.inbox_editor.pack(fill="x", pady=(0, 12))
@@ -936,7 +999,7 @@ class App(ctk.CTk):
         sv.pack(fill="x", pady=(0, 12))
         r = ctk.CTkFrame(sv, fg_color="transparent")
         r.pack(fill="x", padx=18, pady=14)
-        ctk.CTkLabel(r, text="Iniciar con Windows", font=st.headline, text_color=C.TEXT).pack(side="left")
+        ctk.CTkLabel(r, text=tr("Iniciar con Windows"), font=st.headline, text_color=C.TEXT).pack(side="left")
         self.auto_switch = IOSSwitch(r, st, command=self.save_autostart)
         self.auto_switch.pack(side="right")
         if autostart.is_enabled():
@@ -944,8 +1007,16 @@ class App(ctk.CTk):
 
         self._build_ai_card(scroll)
 
+    def _set_language(self, label: str) -> None:
+        code = next((c for c, n in i18n.NAMES.items() if n == label), "es")
+        if code == i18n.current():
+            return
+        i18n.set_language(code, persist=True)
+        self.current = "ajustes"
+        self.rebuild()
+
     def _set_mode(self, label: str) -> None:
-        mode = {"Sistema": "system", "Claro": "light", "Oscuro": "dark"}[label]
+        mode = {tr("Sistema"): "system", tr("Claro"): "light", tr("Oscuro"): "dark"}[label]
         self.th = theme.save(mode=mode)
         ctk.set_appearance_mode(mode)
         self.update_idletasks()
@@ -958,7 +1029,7 @@ class App(ctk.CTk):
 
     def save_autostart(self) -> None:
         if not autostart.set_enabled(bool(self.auto_switch.get())):
-            self._info("Inicio con Windows", "No se pudo cambiar (solo funciona en Windows).", kind="warning")
+            self._info(tr("Inicio con Windows"), tr("No se pudo cambiar (solo funciona en Windows)."), kind="warning")
             self.auto_switch.deselect()
 
     # ------------------------------------------------------------ tarjeta de IA
@@ -991,11 +1062,11 @@ class App(ctk.CTk):
         ai = card(scroll, st)
         ai.pack(fill="x", pady=(0, 12))
         ctk.CTkLabel(
-            ai, text="Inteligencia artificial (opcional)", font=st.headline, text_color=C.TEXT, anchor="w"
+            ai, text=tr("Inteligencia artificial (opcional)"), font=st.headline, text_color=C.TEXT, anchor="w"
         ).pack(anchor="w", padx=18, pady=(14, 0))
         ctk.CTkLabel(
             ai,
-            text="Sugiere en qué carpeta va lo que no sé ubicar. Tú apruebas cada movimiento.",
+            text=tr("Sugiere en qué carpeta va lo que no sé ubicar. Tú apruebas cada movimiento."),
             font=st.small,
             text_color=C.TEXT2,
             anchor="w",
@@ -1011,21 +1082,23 @@ class App(ctk.CTk):
         self.ai_hint.pack(anchor="w", padx=18, pady=(8, 6))
         self.ai_fields = ctk.CTkFrame(ai, fg_color="transparent", height=1)
         self.ai_fields.pack(fill="x", padx=18)
-        self.ai_key = self._entry(self.ai_fields, "Pega tu API key de Gemini", 420, show="•")
+        self.ai_key = self._entry(self.ai_fields, tr("Pega tu API key de Gemini"), 420, show="•")
         self.ai_url = self._entry(self.ai_fields, "http://localhost:11434/v1", 420)
-        self.ai_model = self._entry(self.ai_fields, "modelo (ej. llama3.1)", 420)
+        self.ai_model = self._entry(self.ai_fields, tr("modelo (ej. llama3.1)"), 420)
         self.ai_mode_row = ctk.CTkFrame(ai, fg_color="transparent")
-        ctk.CTkLabel(self.ai_mode_row, text="Qué se envía", font=st.small, text_color=C.TEXT2).pack(
+        ctk.CTkLabel(self.ai_mode_row, text=tr("Qué se envía"), font=st.small, text_color=C.TEXT2).pack(
             side="left", padx=(0, 12)
         )
-        cur = "Nombres + contenido" if saved.get("mode") == "content" else "Solo nombres"
-        self.ai_privacy = Segmented(self.ai_mode_row, st, ["Solo nombres", "Nombres + contenido"], cur, lambda _v: None)
+        cur = tr("Nombres + contenido") if saved.get("mode") == "content" else tr("Solo nombres")
+        self.ai_privacy = Segmented(
+            self.ai_mode_row, st, [tr("Solo nombres"), tr("Nombres + contenido")], cur, lambda _v: None
+        )
         self.ai_privacy.pack(side="left")
         row = ctk.CTkFrame(ai, fg_color="transparent")
         row.pack(fill="x", padx=18, pady=(14, 6))
-        self.ai_main_btn = button(row, st, "Conectar", self.ai_primary, "primary", 130)
+        self.ai_main_btn = button(row, st, tr("Conectar"), self.ai_primary, "primary", 130)
         self.ai_main_btn.pack(side="left")
-        self.ai_test_btn = button(row, st, "Probar conexión", self.test_ai, "secondary", 160)
+        self.ai_test_btn = button(row, st, tr("Probar conexión"), self.test_ai, "secondary", 160)
         self.ai_msg = ctk.CTkLabel(
             ai, text="", font=st.small, text_color=C.TEXT2, anchor="w", wraplength=620, justify="left"
         )
@@ -1043,23 +1116,25 @@ class App(ctk.CTk):
         self.ai_mode_row.pack_forget()
         if self.ai_prov == "gemini":
             self.ai_key.configure(
-                placeholder_text="••••••••  clave guardada (escribe otra para cambiarla)"
+                placeholder_text=tr("••••••••  clave guardada (escribe otra para cambiarla)")
                 if keystore.has_key()
-                else "Pega tu API key de Gemini"
+                else tr("Pega tu API key de Gemini")
             )
             self.ai_key.pack(anchor="w", pady=(0, 6))
             self.ai_mode_row.pack(fill="x", padx=18, pady=(8, 0), after=self.ai_fields)
             self.ai_hint.configure(
-                text="Pega tu API key (la creas en Google AI Studio) y pulsa Conectar: se valida sola "
-                "y elige el modelo. Se guarda cifrada con Windows."
+                text=tr(
+                    "Pega tu API key (la creas en Google AI Studio) y pulsa Conectar: se valida sola "
+                    "y elige el modelo. Se guarda cifrada con Windows."
+                )
             )
-            self.ai_main_btn.configure(text="Conectar")
+            self.ai_main_btn.configure(text=tr("Conectar"))
             self.ai_test_btn.pack_forget()
         else:
             self.ai_url.pack(anchor="w", pady=(0, 6))
             self.ai_model.pack(anchor="w", pady=(0, 6))
-            self.ai_hint.configure(text="Servidor en tu propio PC (Ollama, LM Studio). Nada sale de tu equipo.")
-            self.ai_main_btn.configure(text="Guardar")
+            self.ai_hint.configure(text=tr("Servidor en tu propio PC (Ollama, LM Studio). Nada sale de tu equipo."))
+            self.ai_main_btn.configure(text=tr("Guardar"))
             self.ai_test_btn.pack(side="left", padx=8)
 
     def _ai_provider_changed(self, label: str) -> None:
@@ -1071,7 +1146,7 @@ class App(ctk.CTk):
         conf, problem = ailib.ai_status()
         C = self.st.C
         if conf and conf["provider"] == self.ai_prov:
-            where_ = "en tu PC" if not conf["remote"] else "con Google"
+            where_ = tr("en tu PC") if not conf["remote"] else tr("con Google")
             self.ai_msg.configure(text=f"✓ Lista: {conf['model']} {where_}", text_color=C.GREEN)
         else:
             self.ai_msg.configure(text="", text_color=C.TEXT2)
@@ -1086,26 +1161,27 @@ class App(ctk.CTk):
         typed = self.ai_key.get().strip()
         key = typed or keystore.get_key() or ""
         if not key:
-            self.ai_msg.configure(text="Pega primero tu API key de Gemini.", text_color=self.st.C.ORANGE)
+            self.ai_msg.configure(text=tr("Pega primero tu API key de Gemini."), text_color=self.st.C.ORANGE)
             return
-        mode = "content" if self.ai_privacy.current == "Nombres + contenido" else "names"
+        mode = "content" if self.ai_privacy.current == tr("Nombres + contenido") else "names"
         saved = cfg.load_user_config().get("ai") or {}
         if not (saved.get("consent") and saved.get("provider") == "gemini"):
             sends = (
-                "el NOMBRE de los archivos que no sé ubicar"
+                tr("el NOMBRE de los archivos que no sé ubicar")
                 if mode == "names"
-                else "el nombre y el inicio del contenido (hasta 1200 caracteres) de los archivos que no sé ubicar"
+                else tr("el nombre y el inicio del contenido (hasta 1200 caracteres) de los archivos que no sé ubicar")
             )
             if not self._ask(
-                "¿Permitir el envío a Gemini?",
-                f"Para sugerir carpetas enviaré {sends} a Google por internet.\n\n"
-                "Los archivos con nombres sensibles (contraseñas, claves, documentos de identidad) "
-                "nunca se envían. Puedes retirar el permiso cuando quieras.",
-                ok="Permitir y conectar",
+                tr("¿Permitir el envío a Gemini?"),
+                tr(
+                    "Para sugerir carpetas enviaré {sends} a Google por internet.\n\nLos archivos con nombres sensibles (contraseñas, claves, documentos de identidad) nunca se envían. Puedes retirar el permiso cuando quieras.",
+                    sends=sends,
+                ),
+                ok=tr("Permitir y conectar"),
                 kind="warning",
             ):
                 return
-        self.ai_msg.configure(text="Validando tu clave…", text_color=self.st.C.TEXT2)
+        self.ai_msg.configure(text=tr("Validando tu clave…"), text_color=self.st.C.TEXT2)
         self.ai_main_btn.configure(state="disabled")
 
         def work():
@@ -1128,14 +1204,16 @@ class App(ctk.CTk):
                 self.ai_key.delete(0, "end")
             else:
                 self._info(
-                    "Clave no guardada",
-                    "Este sistema no puede cifrarla: usa la variable NIMBO_API_KEY.",
+                    tr("Clave no guardada"),
+                    tr("Este sistema no puede cifrarla: usa la variable NIMBO_API_KEY."),
                     kind="warning",
                 )
         self.ai_main_btn.configure(state="normal")
         self._ai_layout()
-        self.ai_msg.configure(text=f"✓ Conectada con Gemini (modelo {model})", text_color=self.st.C.GREEN)
-        self.toast("Gemini conectada. Ya puedes pedir sugerencias.", kind="success")
+        self.ai_msg.configure(
+            text=tr("✓ Conectada con Gemini (modelo {model})", model=model), text_color=self.st.C.GREEN
+        )
+        self.toast(tr("Gemini conectada. Ya puedes pedir sugerencias."), kind="success")
 
     def save_local_ai(self) -> None:
         ai = dict(cfg.load_user_config().get("ai") or {})
@@ -1144,19 +1222,19 @@ class App(ctk.CTk):
         ai.pop("consent", None)
         cfg.save_user_config({"ai": ai})
         self._ai_show_status()
-        self.toast("Servidor local guardado.", kind="success")
+        self.toast(tr("Servidor local guardado."), kind="success")
 
     def test_ai(self) -> None:
         conf, problem = ailib.ai_status()
         if not conf:
             self.ai_msg.configure(text=problem or "", text_color=self.st.C.ORANGE)
             return
-        self.ai_msg.configure(text="Probando conexión…", text_color=self.st.C.TEXT2)
+        self.ai_msg.configure(text=tr("Probando conexión…"), text_color=self.st.C.TEXT2)
 
         def work():
             try:
                 reply = ailib.test_connection(conf)
-                self.cmd_q.put(("ai_test", (True, f"✓ Conectado. La IA respondió: {reply}")))
+                self.cmd_q.put(("ai_test", (True, tr("✓ Conectado. La IA respondió: {reply}", reply=reply))))
             except ailib.AIError as e:
                 self.cmd_q.put(("ai_test", (False, str(e))))
 
@@ -1177,15 +1255,15 @@ class App(ctk.CTk):
             d.rounded_rectangle((2, 2, 62, 62), 16, fill=acc)
             d.line((18, 33, 28, 43, 46, 22), fill="white", width=7)
             menu = pystray.Menu(
-                pystray.MenuItem("Abrir Nimbo", lambda: self.cmd_q.put(("show", None)), default=True),
+                pystray.MenuItem(lambda _item: tr("Abrir Nimbo"), lambda: self.cmd_q.put(("show", None)), default=True),
                 pystray.MenuItem(
-                    "Vigilando",
+                    lambda _item: tr("Vigilando"),
                     lambda: self.cmd_q.put(("toggle", None)),
                     checked=lambda item: bool(
                         self.watch_thread and self.watch_thread.is_alive() and not self.stop_event.is_set()
                     ),
                 ),
-                pystray.MenuItem("Salir", lambda: self.cmd_q.put(("quit", None))),
+                pystray.MenuItem(lambda _item: tr("Salir"), lambda: self.cmd_q.put(("quit", None))),
             )
             self.tray = pystray.Icon("Nimbo", img, "Nimbo", menu)
             # hilo daemon: si la bandeja se atasca, nunca impide que el proceso termine
@@ -1223,7 +1301,7 @@ class App(ctk.CTk):
             elif cmd == "plan_done":
                 self._apply_plan_result(payload)
             elif cmd == "plan_error":
-                self.plan_list.show_empty("No pude revisar las carpetas", str(payload))
+                self.plan_list.show_empty(tr("No pude revisar las carpetas"), str(payload))
             elif cmd == "projects_done":
                 self.show_projects(payload)
             elif cmd == "ai_connected":
@@ -1234,10 +1312,10 @@ class App(ctk.CTk):
                 self.ai_msg.configure(text=text, text_color=self.st.C.GREEN if ok else self.st.C.RED)
             elif cmd == "ai_error":
                 self.refresh_ai()
-                self._info("La IA no respondió", str(payload), kind="warning")
+                self._info(tr("La IA no respondió"), str(payload), kind="warning")
             elif cmd == "ai_done":
                 self.refresh_ai()
-                self.toast("Sugerencias listas. Revísalas y aprueba.")
+                self.toast(tr("Sugerencias listas. Revísalas y aprueba."))
         self.after(500, self._poll)
 
     def on_close(self) -> None:
@@ -1263,7 +1341,7 @@ def run(start_hidden: bool = False, layout_root: str | None = None, db: str | No
     try:
         lock.bind(("127.0.0.1", LOCK_PORT))  # una sola copia a la vez
     except OSError:
-        print("Nimbo ya está abierto (mira la bandeja del sistema).")
+        print(tr("Nimbo ya está abierto (mira la bandeja del sistema)."))
         return 1
     App(start_hidden=start_hidden, layout_root=layout_root, db=db).mainloop()
     return 0

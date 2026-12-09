@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+from .i18n import tr
 from .journal import _record, unique_path
 from .pathutil import io_path, is_under, norm
 from .projects import Project, sanitize_name
@@ -78,15 +79,20 @@ def plan_gather(
 
     for p in projects:
         if CONF_RANK[p.confidence] < CONF_RANK[min_confidence]:
-            skip(p, "pistas débiles: no estoy seguro de que sea un proyecto")
+            skip(p, tr("pistas débiles: no estoy seguro de que sea un proyecto"))
         elif is_under(norm(p.path), dest_n):
             continue  # ya está en su sitio
         elif protection and protection.is_protected_path(p.path):
             skip(p, "zona protegida")
         elif p.venvs and not allow_venv:
-            skip(p, f"tiene entorno virtual ({', '.join(p.venvs)}): moverlo lo rompe; recréalo con python -m venv")
+            skip(
+                p,
+                tr(
+                    "tiene entorno virtual ({v0}): moverlo lo rompe; recréalo con python -m venv", v0=", ".join(p.venvs)
+                ),
+            )
         elif _drive(p.path) != _drive(str(dest_root)):
-            skip(p, "está en otro disco: se mueve a mano por seguridad (no se copia ni se borra nada)")
+            skip(p, tr("está en otro disco: se mueve a mano por seguridad (no se copia ni se borra nada)"))
         else:
             base = sanitize_name(p.name_guess) if rename else os.path.basename(p.path.rstrip("\\/"))
             dst = unique_path(str(dest_root / (base or "proyecto")))
@@ -103,7 +109,7 @@ def plan_gather(
                     p.size,
                     p.files,
                     p.has_git,
-                    "sin entorno virtual" if not p.venvs else "con entorno virtual (lo pediste)",
+                    tr("sin entorno virtual") if not p.venvs else tr("con entorno virtual (lo pediste)"),
                 )
             )
     return plan
@@ -164,26 +170,43 @@ def execute_gather(conn: sqlite3.Connection, plan: GatherPlan, log=print) -> Gat
                 raise FileExistsError(m.dst)
             os.rename(io_path(m.src), io_path(m.dst))  # atómico, mismo disco; falla si algo lo usa
         except OSError as e:
-            res.failed.append(f"{m.src}: no se pudo mover ({e}). No cambió nada.")
+            res.failed.append(tr("{v0}: no se pudo mover ({e}). No cambió nada.", v0=m.src, e=e))
             continue
         problem = None
         if tree_manifest(m.dst) != before:
-            problem = "el contenido no coincide con el original"
+            problem = tr("el contenido no coincide con el original")
         elif m.has_git and git_before is not None and git_state(m.dst) != git_before:
-            problem = "git ve cambios distintos tras mover"
+            problem = tr("git ve cambios distintos tras mover")
         if problem:
             try:
                 os.rename(io_path(m.dst), io_path(m.src))
-                res.reverted.append(f"{m.src}: {problem}; lo devolví a su lugar.")
+                res.reverted.append(tr("{v0}: {problem}; lo devolví a su lugar.", v0=m.src, problem=problem))
             except OSError as e:
-                res.failed.append(f"{m.src}: {problem} y NO pude revertir ({e}). Está en {m.dst}")
+                res.failed.append(
+                    tr(
+                        "{v0}: {problem} y NO pude revertir ({e}). Está en {v1}",
+                        v0=m.src,
+                        problem=problem,
+                        e=e,
+                        v1=m.dst,
+                    )
+                )
             continue
         if res.batch_id is None:
             res.batch_id = conn.execute(
                 "INSERT INTO batches(ts, kind, note) VALUES (?,?,?)",
                 (datetime.now().isoformat(timespec="seconds"), "projects", "reunir proyectos"),
             ).lastrowid
-        _record(conn, res.batch_id, m.src, m.dst, "move_dir", m.size, f"proyecto verificado ({m.files} archivos)", 1.0)
+        _record(
+            conn,
+            res.batch_id,
+            m.src,
+            m.dst,
+            "move_dir",
+            m.size,
+            tr("proyecto verificado ({v0} archivos)", v0=m.files),
+            1.0,
+        )
         res.moved += 1
         log(f"  OK  {m.src}\n   -> {m.dst}")
     return res

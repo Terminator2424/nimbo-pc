@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 from . import config as cfg
+from .i18n import tr
 from .pathutil import is_under, norm
 
 
@@ -70,7 +71,7 @@ class Protection:
         n = norm(path)
         for pin in [*self.pinned, *self._config_pins()]:
             if is_under(n, pin):
-                return "fijado por ti: se queda donde está"
+                return tr("fijado por ti: se queda donde está")
         for pre in self.prefixes:
             if is_under(n, pre):
                 return "zona protegida (juegos/programas/config)"
@@ -78,12 +79,12 @@ class Protection:
         rel_parts = Path(os.path.relpath(path, stop_at)).parts[:-1] if is_under(n, stop) else ()
         for part in rel_parts:
             if part.lower() in cfg.PROTECTED_DIR_NAMES:
-                return f"carpeta protegida ({part})"
+                return tr("carpeta protegida ({part})", part=part)
         cur = os.path.dirname(os.path.abspath(path))
         while is_under(norm(cur), stop) and norm(cur) != stop:
             marker = self._project_marker(cur)
             if marker:
-                return f"dentro de un proyecto ({marker})"
+                return tr("dentro de un proyecto ({marker})", marker=marker)
             cur = os.path.dirname(cur)
         return None
 

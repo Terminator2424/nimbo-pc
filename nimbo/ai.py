@@ -26,6 +26,7 @@ from pathlib import Path
 
 from . import config as cfg
 from . import keystore
+from .i18n import tr
 from .classifier import Layout, Move, Plan
 from .pathutil import io_path
 
@@ -51,7 +52,14 @@ _SENSITIVE = re.compile(
 
 
 class AIError(Exception):
-    """Error de la IA con un mensaje entendible para el usuario."""
+    """Error de la IA con un mensaje entendible para el usuario.
+
+    fatal=True: clave inválida o sin cupo; probar otro modelo no ayuda.
+    """
+
+    def __init__(self, message: str, fatal: bool = False):
+        super().__init__(message)
+        self.fatal = fatal
 
 
 def is_sensitive(name: str) -> bool:
@@ -65,37 +73,43 @@ def ai_status() -> tuple[dict | None, str | None]:
     """(configuración lista para usar, problema). El problema siempre es un texto para mostrar al usuario."""
     c = cfg.load_user_config().get("ai") or {}
     if not c:
-        return None, "La IA no está configurada. Abre Ajustes → IA."
+        return None, tr("La IA no está configurada. Abre Ajustes → IA.")
     provider = c.get("provider")
     if provider is None:  # configuración de versiones antiguas (solo url + model)
         host0 = urllib.parse.urlparse(c.get("url", "")).hostname
         provider = "local" if host0 in LOCAL_HOSTS else None
     if provider not in PROVIDERS:
-        return None, "Esta versión admite solo Gemini (API key) o Local. Vuelve a configurar la IA en Ajustes."
+        return None, tr("Esta versión admite solo Gemini (API key) o Local. Vuelve a configurar la IA en Ajustes.")
     url = (c.get("url") or PROVIDERS[provider]["url"]).strip()
     parsed = urllib.parse.urlparse(url)
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
-        return None, "La dirección de la IA debe empezar con http:// o https://."
+        return None, tr("La dirección de la IA debe empezar con http:// o https://.")
     host = parsed.hostname
     remote = host not in LOCAL_HOSTS
     if provider == "gemini":
         if remote and host != GEMINI_HOST:
-            return None, f"Rechazada: tu clave de Gemini solo se envía a {GEMINI_HOST}, no a {host}."
+            return None, tr(
+                "Rechazada: tu clave de Gemini solo se envía a {GEMINI_HOST}, no a {host}.",
+                GEMINI_HOST=GEMINI_HOST,
+                host=host,
+            )
         if remote and parsed.scheme != "https":
-            return None, "Gemini debe usar https:// (tu clave viajaría sin cifrar)."
+            return None, tr("Gemini debe usar https:// (tu clave viajaría sin cifrar).")
     elif remote:
         return (
             None,
-            "El modo Local solo acepta servidores en este PC (localhost). Para usar un servicio externo, usa Gemini.",
+            tr(
+                "El modo Local solo acepta servidores en este PC (localhost). Para usar un servicio externo, usa Gemini."
+            ),
         )
     if remote and not c.get("consent"):
-        return None, "Falta tu permiso para enviar datos a Google. Pulsa Conectar en Ajustes → IA (o `ai-connect`)."
+        return None, tr("Falta tu permiso para enviar datos a Google. Pulsa Conectar en Ajustes → IA (o `ai-connect`).")
     key = keystore.get_key() if provider == "gemini" else None
     if provider == "gemini" and not key:
-        return None, "Falta la clave de API de Gemini. Pégala en Ajustes → IA y pulsa Conectar."
+        return None, tr("Falta la clave de API de Gemini. Pégala en Ajustes → IA y pulsa Conectar.")
     model = (c.get("model") or PROVIDERS[provider]["model"]).strip()
     if not model:
-        return None, "Falta elegir el modelo: pulsa Conectar (Gemini) o escríbelo (Local)."
+        return None, tr("Falta elegir el modelo: pulsa Conectar (Gemini) o escríbelo (Local).")
     mode = c.get("mode") if c.get("mode") in MODES else ("names" if remote else "content")
     conf = {
         "provider": provider, "url": url.rstrip("/"), "model": model, "mode": mode,
@@ -111,19 +125,24 @@ def ai_config() -> dict | None:
 # ------------------------------------------------------------------------- red
 
 
+def _is_fatal(code: int, body: str) -> bool:
+    low = body.lower()
+    return code == 429 or "api_key_invalid" in low or "api key not valid" in low or "api key expired" in low
+
+
 def _error_message(code: int, body: str) -> str:
     low = body.lower()
     if "api_key_invalid" in low or "api key not valid" in low or "api key expired" in low:
-        return "La clave de API no es válida."
+        return tr("La clave de API no es válida.")
     if code in (401, 403):
-        return "La clave no tiene permiso (revisa que la API de Gemini esté habilitada para tu clave)."
+        return tr("La clave no tiene permiso (revisa que la API de Gemini esté habilitada para tu clave).")
     if code == 404:
-        return "El modelo no está disponible para tu clave."
+        return tr("El modelo no está disponible para tu clave.")
     if code == 429:
-        return "Llegaste al límite de uso de la IA; intenta más tarde."
+        return tr("Llegaste al límite de uso de la IA; intenta más tarde.")
     if code == 400:
-        return "La IA rechazó la petición."
-    return f"La IA respondió con error {code}."
+        return tr("La IA rechazó la petición.")
+    return tr("La IA respondió con error {code}.", code=code)
 
 
 def _request(method: str, url: str, headers: dict, body: dict | None, timeout: float) -> dict:
@@ -139,11 +158,11 @@ def _request(method: str, url: str, headers: dict, body: dict | None, timeout: f
             detail = e.read(4096).decode("utf-8", "replace")
         except OSError:
             detail = ""
-        raise AIError(_error_message(e.code, detail)) from None
+        raise AIError(_error_message(e.code, detail), fatal=_is_fatal(e.code, detail)) from None
     except urllib.error.URLError as e:
-        raise AIError(f"No pude conectar con la IA: {e.reason}") from None
+        raise AIError(tr("No pude conectar con la IA: {v0}", v0=e.reason)) from None
     except (OSError, ValueError) as e:
-        raise AIError(f"Respuesta inválida de la IA: {e}") from None
+        raise AIError(tr("Respuesta inválida de la IA: {e}", e=e)) from None
 
 
 def chat(conf: dict, messages: list[dict]) -> str:
@@ -162,7 +181,7 @@ def chat(conf: dict, messages: list[dict]) -> str:
         except (KeyError, IndexError, TypeError):
             text = ""
         if not text:
-            raise AIError("La IA no devolvió texto (puede haberlo bloqueado un filtro).")
+            raise AIError(tr("La IA no devolvió texto (puede haberlo bloqueado un filtro)."))
         return text
     data = _request(
         "POST", conf["url"] + "/chat/completions", {},
@@ -171,7 +190,7 @@ def chat(conf: dict, messages: list[dict]) -> str:
     try:
         return data["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError):
-        raise AIError("La IA devolvió una respuesta inesperada.") from None
+        raise AIError(tr("La IA devolvió una respuesta inesperada.")) from None
 
 
 def test_connection(conf: dict, chat_fn: Callable[[dict, list[dict]], str] = chat) -> str:
@@ -213,9 +232,9 @@ def connect(key: str, base_url: str = GEMINI_URL, timeout: float = 30, max_tries
     """
     key = key.strip()
     if not key:
-        raise AIError("Pega primero tu clave de API.")
+        raise AIError(tr("Pega primero tu clave de API."))
     listing = _request("GET", f"{base_url}/v1beta/models?pageSize=200", {"x-goog-api-key": key}, None, timeout)
-    last = "No encontré ningún modelo de texto disponible para tu clave."
+    last = tr("No encontré ningún modelo de texto disponible para tu clave.")
     for model in pick_models(listing)[:max_tries]:
         probe = {"provider": "gemini", "url": base_url, "model": model, "key": key, "timeout": timeout}
         try:
@@ -223,7 +242,7 @@ def connect(key: str, base_url: str = GEMINI_URL, timeout: float = 30, max_tries
             return model
         except AIError as e:
             last = str(e)
-            if "no es válida" in last or "límite" in last:
+            if e.fatal:
                 break  # clave mala o sin cupo: probar otro modelo no ayuda
     raise AIError(last)
 
@@ -313,7 +332,7 @@ def collect_candidates(plan: Plan, folder: Path | None = None) -> list[str]:
     return [
         s["src"]
         for s in plan.skipped
-        if s.get("category") in ("otros", "sin_extension") and s["reason"].startswith("sin regla clara")
+        if s.get("category") in ("otros", "sin_extension") and s["reason"].startswith(tr("sin regla clara"))
     ]
 
 
@@ -371,7 +390,7 @@ def resolve(conn: sqlite3.Connection, ids: list[int], accept: bool, layout: Layo
         return None
     moves = [
         Move(r["src"], os.path.join(r["dst_dir"], os.path.basename(r["src"])),
-             f"sugerencia de IA aprobada por ti ({r['label']})", r["confidence"] or 0, "ia",
+             tr("sugerencia de IA aprobada por ti ({v0})", v0=r['label']), r["confidence"] or 0, "ia",
              r["size"], r["mtime_ns"])
         for r in rows
     ]  # fmt: skip

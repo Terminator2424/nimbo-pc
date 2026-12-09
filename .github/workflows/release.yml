@@ -53,15 +53,17 @@ jobs:
         run: |
           $setup = "dist\Nimbo-Setup-$env:VERSION.exe"
           $dir = Join-Path $env:RUNNER_TEMP "NimboTest"
-          $p = Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/TASKS=addtopath,contextmenu", "/DIR=$dir", "/LOG=$env:RUNNER_TEMP\setup.log" -Wait -PassThru
+          $p = Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/TASKS=addtopath,contextmenu", "/LANG=english", "/DIR=$dir", "/LOG=$env:RUNNER_TEMP\setup.log" -Wait -PassThru
           if ($p.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\setup.log" -Tail 40; throw "El instalador falló ($($p.ExitCode))" }
           foreach ($f in "Nimbo.exe", "Nimbo-cli.exe", "unins000.exe") { if (-not (Test-Path (Join-Path $dir $f))) { throw "Falta $f tras instalar" } }
           & (Join-Path $dir "Nimbo-cli.exe") --version
           if (-not (Test-Path -LiteralPath 'HKCU:\Software\Classes\*\shell\NimboPin\command')) { throw "Falta la entrada de clic derecho" }
+          if ((Get-ItemProperty -Path 'HKCU:\Software\Nimbo' -ErrorAction SilentlyContinue).Language -ne 'english') { throw "No se guardó el idioma elegido en el instalador" }
           $u = Start-Process (Join-Path $dir "unins000.exe") -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=$env:RUNNER_TEMP\unins.log" -PassThru
           if (-not $u.WaitForExit(120000)) { Write-Warning "El desinstalador tardó demasiado"; Get-Process | Where-Object { $_.Name -like "unins*" -or $_.Name -like "_iu*" } | Stop-Process -Force -ErrorAction SilentlyContinue }
           Start-Sleep -Seconds 5
           if (Test-Path -LiteralPath 'HKCU:\Software\Classes\*\shell\NimboPin') { throw "El desinstalador no quitó el clic derecho" }
+          if (Test-Path -Path 'HKCU:\Software\Nimbo') { throw "El desinstalador no quitó la clave de idioma" }
           if (Test-Path (Join-Path $dir "Nimbo.exe")) { if (Test-Path "$env:RUNNER_TEMP\unins.log") { Get-Content "$env:RUNNER_TEMP\unins.log" -Tail 30 }; throw "El desinstalador no quitó Nimbo.exe" }
       - name: SHA-256 y notas de la versión
         shell: pwsh

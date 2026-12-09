@@ -1,4 +1,4 @@
-; Instalador de Nimbo (Inno Setup 6). Se compila en CI:  ISCC /DMyAppVersion=0.7.0 installer\nimbo.iss
+﻿; Instalador de Nimbo (Inno Setup 6). Se compila en CI:  ISCC /DMyAppVersion=0.7.0 installer\nimbo.iss
 #ifndef MyAppVersion
   #define MyAppVersion "0.0.0"
 #endif
@@ -35,21 +35,49 @@ SolidCompression=yes
 CloseApplications=yes
 RestartApplications=no
 ChangesEnvironment=yes
+ShowLanguageDialog=yes
+LanguageDetectionMethod=uilanguage
 SetupLogging=yes
 VersionInfoVersion={#MyAppVersion}.0
 VersionInfoCompany={#MyAppPublisher}
-VersionInfoDescription=Instalador de {#MyAppName}
+VersionInfoDescription={#MyAppName} Setup
 VersionInfoProductName={#MyAppName}
 
 [Languages]
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
+[CustomMessages]
+spanish.TaskDesktop=Crear un acceso directo en el escritorio
+english.TaskDesktop=Create a desktop shortcut
+spanish.GroupShortcuts=Accesos directos:
+english.GroupShortcuts=Shortcuts:
+spanish.TaskAutostart=Iniciar Nimbo con Windows (en la bandeja, en modo simulación hasta que actives «Mover de verdad»)
+english.TaskAutostart=Start Nimbo with Windows (in the tray, simulation only until you turn on "Really move")
+spanish.GroupStartup=Inicio:
+english.GroupStartup=Startup:
+spanish.TaskContext=Agregar «Fijar en Nimbo» al clic derecho de archivos y carpetas (en Windows 11: Mostrar más opciones)
+english.TaskContext=Add "Pin in Nimbo" to the right-click menu of files and folders (on Windows 11: Show more options)
+spanish.GroupExplorer=Explorador de archivos:
+english.GroupExplorer=File Explorer:
+spanish.TaskPath=Usar Nimbo-cli desde cualquier terminal (agrega la carpeta al PATH)
+english.TaskPath=Use Nimbo-cli from any terminal (adds the folder to PATH)
+spanish.GroupCli=Línea de comandos:
+english.GroupCli=Command line:
+spanish.ShortcutComment=Tu PC en orden
+english.ShortcutComment=Your PC, in order
+spanish.PinVerb=Fijar en Nimbo (no moverlo)
+english.PinVerb=Pin in Nimbo (never move it)
+spanish.OpenNimbo=Abrir Nimbo ahora
+english.OpenNimbo=Open Nimbo now
+spanish.UninstallDone=Nimbo se desinstaló. Tu historial, reglas y configuración se conservaron en %%LOCALAPPDATA%%\Nimbo por si lo instalas de nuevo; puedes borrar esa carpeta si no los quieres.
+english.UninstallDone=Nimbo was uninstalled. Your history, rules and settings were kept in %%LOCALAPPDATA%%\Nimbo in case you install it again; you can delete that folder if you don't want them.
+
 [Tasks]
-Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; GroupDescription: "Accesos directos:"; Flags: unchecked
-Name: "autostart"; Description: "Iniciar Nimbo con Windows (en la bandeja, en modo simulación hasta que actives «Mover de verdad»)"; GroupDescription: "Inicio:"
-Name: "contextmenu"; Description: "Agregar «Fijar en Nimbo» al clic derecho de archivos y carpetas (en Windows 11: Mostrar más opciones)"; GroupDescription: "Explorador de archivos:"
-Name: "addtopath"; Description: "Usar Nimbo-cli desde cualquier terminal (agrega la carpeta al PATH)"; GroupDescription: "Línea de comandos:"; Flags: unchecked
+Name: "desktopicon"; Description: "{cm:TaskDesktop}"; GroupDescription: "{cm:GroupShortcuts}"; Flags: unchecked
+Name: "autostart"; Description: "{cm:TaskAutostart}"; GroupDescription: "{cm:GroupStartup}"
+Name: "contextmenu"; Description: "{cm:TaskContext}"; GroupDescription: "{cm:GroupExplorer}"
+Name: "addtopath"; Description: "{cm:TaskPath}"; GroupDescription: "{cm:GroupCli}"; Flags: unchecked
 
 [Files]
 Source: "..\dist\Nimbo.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -58,22 +86,24 @@ Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\Nimbo.exe"; Comment: "Tu PC en orden"
+Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\Nimbo.exe"; Comment: "{cm:ShortcutComment}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\Nimbo.exe"; Tasks: desktopicon
 
 [Registry]
+; Idioma elegido en el instalador: la app arranca en ese idioma (se puede cambiar en Ajustes).
+Root: HKCU; Subkey: "Software\Nimbo"; ValueType: string; ValueName: "Language"; ValueData: "{language}"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Nimbo"; ValueData: """{app}\Nimbo.exe"" --tray"; Flags: uninsdeletevalue; Tasks: autostart
 
 ; Clic derecho (menú clásico; en Windows 11 aparece en «Mostrar más opciones»). Solo HKCU: sin administrador y sobrevive a las actualizaciones de Windows.
-Root: HKCU; Subkey: "Software\Classes\*\shell\NimboPin"; ValueType: string; ValueName: ""; ValueData: "Fijar en Nimbo (no moverlo)"; Flags: uninsdeletekey; Tasks: contextmenu
+Root: HKCU; Subkey: "Software\Classes\*\shell\NimboPin"; ValueType: string; ValueName: ""; ValueData: "{cm:PinVerb}"; Flags: uninsdeletekey; Tasks: contextmenu
 Root: HKCU; Subkey: "Software\Classes\*\shell\NimboPin"; ValueType: string; ValueName: "Icon"; ValueData: """{app}\Nimbo.exe"""; Tasks: contextmenu
 Root: HKCU; Subkey: "Software\Classes\*\shell\NimboPin\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Nimbo.exe"" --shell-pin ""%1"""; Tasks: contextmenu
-Root: HKCU; Subkey: "Software\Classes\Directory\shell\NimboPin"; ValueType: string; ValueName: ""; ValueData: "Fijar en Nimbo (no moverlo)"; Flags: uninsdeletekey; Tasks: contextmenu
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\NimboPin"; ValueType: string; ValueName: ""; ValueData: "{cm:PinVerb}"; Flags: uninsdeletekey; Tasks: contextmenu
 Root: HKCU; Subkey: "Software\Classes\Directory\shell\NimboPin"; ValueType: string; ValueName: "Icon"; ValueData: """{app}\Nimbo.exe"""; Tasks: contextmenu
 Root: HKCU; Subkey: "Software\Classes\Directory\shell\NimboPin\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Nimbo.exe"" --shell-pin ""%1"""; Tasks: contextmenu
 
 [Run]
-Filename: "{app}\Nimbo.exe"; Description: "Abrir Nimbo ahora"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Nimbo.exe"; Description: "{cm:OpenNimbo}"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
 Filename: "{cmd}"; Parameters: "/C taskkill /F /IM Nimbo.exe /T"; Flags: runhidden; RunOnceId: "MatarNimbo"
@@ -127,6 +157,6 @@ begin
   if CurUninstallStep = usPostUninstall then
   begin
     RemoveFromPath(ExpandConstant('{app}'));
-    if not UninstallSilent then MsgBox('Nimbo se desinstaló. Tu historial, reglas y configuración se conservaron en %LOCALAPPDATA%\Nimbo por si lo instalas de nuevo; puedes borrar esa carpeta si no los quieres.', mbInformation, MB_OK);
+    if not UninstallSilent then MsgBox(CustomMessage('UninstallDone'), mbInformation, MB_OK);
   end;
 end;

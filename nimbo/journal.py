@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+from .i18n import tr
 from .classifier import Layout, Plan
 from .duplicates import hash_file
 from .pathutil import io_path
@@ -66,7 +67,7 @@ def _move_file(src: str, dst: str, size: int) -> None:
         raise FileExistsError(dst)
     shutil.move(io_path(src), io_path(dst))  # entre discos: copia y luego quita el original
     if os.path.getsize(io_path(dst)) != size:
-        raise OSError("el tamaño del destino no coincide; revisa el diario")
+        raise OSError(tr("el tamaño del destino no coincide; revisa el diario"))
 
 
 def _record(conn, batch_id, src, dst, action, size, reason, conf, status="done") -> None:
@@ -95,10 +96,10 @@ def apply_plan(
         try:
             st = os.stat(io_path(m.src))
         except OSError:
-            res.skipped.append(f"{m.src}: ya no existe")
+            res.skipped.append(tr("{v0}: ya no existe", v0=m.src))
             continue
         if st.st_size != m.size:
-            res.skipped.append(f"{m.src}: cambió de tamaño desde el plan")
+            res.skipped.append(tr("{v0}: cambió de tamaño desde el plan", v0=m.src))
             continue
         box = next((b for b in inbox if str(Path(m.src).resolve()).startswith(str(b.resolve()))), None)
         if box is not None and protection.blocked_reason(m.src, str(box)):
@@ -108,7 +109,7 @@ def apply_plan(
         dst_dir = os.path.dirname(dst)
         twin = find_identical(dst_dir, m.src, m.size) if os.path.isdir(io_path(dst_dir)) else None
         if twin:
-            action, reason = "quarantine", f"copia idéntica de {twin}"
+            action, reason = "quarantine", tr("copia idéntica de {twin}", twin=twin)
             qdir = layout.quarantine / datetime.now().strftime("%Y-%m-%d") / "Duplicados"
             dst = str(qdir / os.path.basename(m.src))
         dst = unique_path(dst)

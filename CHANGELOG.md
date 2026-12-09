@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+- **Español e inglés.** El instalador pregunta el idioma (por defecto el de Windows), traduce sus opciones y la app arranca en el idioma elegido. Se cambia en vivo en Ajustes → *Idioma / Language* (incluida la bandeja) o con `Nimbo-cli lang es|en`.
+- Toda la ventana, la consola (mensajes y `--help`), los avisos, los motivos del plan y los informes están traducidos. Los nombres de carpetas que Nimbo crea en tu disco no cambian de idioma.
+- Un texto sin traducción se muestra en español (nunca falla). Las pruebas verifican que cada texto tenga su traducción y los mismos marcadores.
+- El instalador ahora se guarda con BOM UTF-8 para que las tildes se vean bien en todos los equipos.
+
 ## 0.7.3
 - Corregido el botón «Buscar en mi usuario» (y los de otras páginas) que quedaba cortado con zoom de pantalla o ventanas angostas: los botones del encabezado ahora tienen prioridad y el subtítulo se ajusta.
 

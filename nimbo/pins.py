@@ -13,6 +13,7 @@ import time
 from collections.abc import Iterable
 
 from . import config as cfg
+from .i18n import tr
 from .pathutil import norm
 
 log = logging.getLogger(__name__)
@@ -107,15 +108,15 @@ def toggle(paths: Iterable[str]) -> tuple[list[str], list[str]]:
 
 def _label(paths: list[str]) -> str:
     name = os.path.basename(paths[0].rstrip("\\/")) or paths[0]
-    return name if len(paths) == 1 else f"{name} y {len(paths) - 1} más"
+    return name if len(paths) == 1 else tr("{name} y {v0} más", name=name, v0=len(paths) - 1)
 
 
 def message_for(pinned: list[str], released: list[str]) -> str:
     lines = []
     if pinned:
-        lines.append(f"Fijado: {_label(pinned)}\nNimbo ya no lo moverá.")
+        lines.append(tr("Fijado: {v0}\nNimbo ya no lo moverá.", v0=_label(pinned)))
     if released:
-        lines.append(f"Soltado: {_label(released)}\nNimbo volverá a ordenarlo.")
+        lines.append(tr("Soltado: {v0}\nNimbo volverá a ordenarlo.", v0=_label(released)))
     return "\n\n".join(lines)
 
 

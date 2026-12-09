@@ -8,6 +8,7 @@ import sqlite3
 from datetime import datetime
 from pathlib import Path
 
+from .i18n import tr
 from .db import last_scan
 from .duplicates import duplicate_groups
 from .pathutil import fmt_int, fmt_pct, fmt_size
@@ -99,28 +100,34 @@ def build_summary(conn: sqlite3.Connection, min_dupe_size: int = 1) -> dict:
 
 def _markdown(s: dict, top_groups: int) -> str:
     L: list[str] = [
-        "# Informe de Nimbo (Fase 1, solo lectura)",
+        tr("# Informe de Nimbo (Fase 1, solo lectura)"),
         "",
         f"Generado: {s['generated']}",
         "",
-        "> Este informe solo describe tu PC. Nimbo todavía **no mueve ni borra nada**.",
+        tr("> Este informe solo describe tu PC. Nimbo todavía **no mueve ni borra nada**."),
         "",
     ]
     if not s["scan"]:
-        return "\n".join(L + ["No hay ningún escaneo. Ejecuta primero `scan`."])
+        return "\n".join(L + [tr("No hay ningún escaneo. Ejecuta primero `scan`.")])
     sc = s["scan"]
     L += [
         "## Resumen",
         "",
-        f"- Escaneo #{sc['id']} ({sc['status']}), duración {sc['seconds']:.1f} s.",
-        f"- Archivos en disco: **{fmt_int(s['local']['files'])}** ({fmt_size(s['local']['bytes'])}).",
-        f"- Archivos vacíos (0 bytes): {s['empty_files']}.",
+        tr("- Escaneo #{v0} ({v1}), duración {v2:.1f} s.", v0=sc["id"], v1=sc["status"], v2=sc["seconds"]),
+        tr("- Archivos en disco: **{v0}** ({v1}).", v0=fmt_int(s["local"]["files"]), v1=fmt_size(s["local"]["bytes"])),
+        tr("- Archivos vacíos (0 bytes): {v0}.", v0=s["empty_files"]),
     ]
     if s["cloud_only"]["files"]:
-        L.append(f"- Solo en la nube (OneDrive, no leídos): {fmt_int(s['cloud_only']['files'])}.")
+        L.append(tr("- Solo en la nube (OneDrive, no leídos): {v0}.", v0=fmt_int(s["cloud_only"]["files"])))
     if s["errors"]:
-        L.append(f"- Errores de acceso: {len(s['errors'])} (abajo).")
-    L += ["", "## Por categoría", "", "| Categoría | Archivos | Tamaño | % del espacio |", "|---|---:|---:|---:|"]
+        L.append(tr("- Errores de acceso: {v0} (abajo).", v0=len(s["errors"])))
+    L += [
+        "",
+        tr("## Por categoría"),
+        "",
+        tr("| Categoría | Archivos | Tamaño | % del espacio |"),
+        "|---|---:|---:|---:|",
+    ]
     for c in s["categories"]:
         L.append(
             f"| {c['category']} | {fmt_int(c['files'])} | {fmt_size(c['bytes'])} | "
@@ -128,33 +135,48 @@ def _markdown(s: dict, top_groups: int) -> str:
         )
     L += [
         "",
-        "_Nota: en Descargas los `.exe` suelen ser instaladores; se revisan a mano en la Fase 2._",
+        tr("_Nota: en Descargas los `.exe` suelen ser instaladores; se revisan a mano en la Fase 2._"),
         "",
-        "## Peso de cada carpeta raíz",
+        tr("## Peso de cada carpeta raíz"),
         "",
     ]
-    L += [f"- `{r['path']}`: {fmt_size(r['bytes'])} en {fmt_int(r['files'])} archivos" for r in s["roots"]]
-    L += ["", "## Carpetas más pesadas (hasta 3 niveles)", ""]
-    L += [f"- {fmt_size(d['bytes'])}: `{d['path']}` ({fmt_int(d['files'])} archivos)" for d in s["top_dirs"]]
-    L += ["", "## Archivos más grandes", ""]
+    L += [
+        tr("- `{v0}`: {v1} en {v2} archivos", v0=r["path"], v1=fmt_size(r["bytes"]), v2=fmt_int(r["files"]))
+        for r in s["roots"]
+    ]
+    L += ["", tr("## Carpetas más pesadas (hasta 3 niveles)"), ""]
+    L += [
+        tr("- {v0}: `{v1}` ({v2} archivos)", v0=fmt_size(d["bytes"]), v1=d["path"], v2=fmt_int(d["files"]))
+        for d in s["top_dirs"]
+    ]
+    L += ["", tr("## Archivos más grandes"), ""]
     L += [f"- {fmt_size(f['bytes'])}: `{f['path']}` ({f['category']})" for f in s["top_files"]]
     L += [
         "",
-        "## Zonas protegidas y proyectos",
+        tr("## Zonas protegidas y proyectos"),
         "",
-        "Estas carpetas **no se tocarán** nunca (solo se mide su tamaño).",
+        tr("Estas carpetas **no se tocarán** nunca (solo se mide su tamaño)."),
         "",
     ]
     L += [f"- `{o['path']}`: {o['reason']}, {fmt_size(o['bytes'])}" for o in s["opaque"]] or ["- Ninguna."]
     if s["hints"]:
-        L += ["", "## Pistas de origen", ""]
-        L += [f"- {k}: {fmt_int(v['files'])} archivos ({fmt_size(v['bytes'])})" for k, v in s["hints"].items()]
+        L += ["", tr("## Pistas de origen"), ""]
+        L += [
+            tr("- {k}: {v0} archivos ({v1})", k=k, v0=fmt_int(v["files"]), v1=fmt_size(v["bytes"]))
+            for k, v in s["hints"].items()
+        ]
     d = s["duplicates"]
     L += ["", "## Duplicados", ""]
     if not d["hashed_files"]:
-        L.append("Aún no se buscaron duplicados. Ejecuta `dupes`.")
+        L.append(tr("Aún no se buscaron duplicados. Ejecuta `dupes`."))
     else:
-        L.append(f"**{d['groups']}** grupos; sobran **{fmt_size(d['wasted'])}**. `*` = copia sugerida para conservar.")
+        L.append(
+            tr(
+                "**{v0}** grupos; sobran **{v1}**. `*` = copia sugerida para conservar.",
+                v0=d["groups"],
+                v1=fmt_size(d["wasted"]),
+            )
+        )
         for g in s["_groups"][:top_groups]:
             L += ["", f"- {fmt_size(g.size)} × {len(g.paths)} (sobran {fmt_size(g.wasted)})"]
             L += [f"  - {'*' if i == 0 else ' '} `{p}`" for i, p in enumerate(g.paths)]
@@ -162,12 +184,12 @@ def _markdown(s: dict, top_groups: int) -> str:
         L += ["", "## Programas instalados", ""]
         L += [f"- {p['name']} {p['version'] or ''} [{p['source']}]".replace("  ", " ") for p in s["programs"]]
         if s["steam_games"]:
-            L += ["", "### Juegos de Steam", ""]
+            L += ["", tr("### Juegos de Steam"), ""]
             L += [
                 f"- {g['name']}: {fmt_size(g['bytes'] if 'bytes' in g else g['size_bytes'])}" for g in s["steam_games"]
             ]
     if s["errors"]:
-        L += ["", "## Errores de acceso", ""] + [f"- `{e['path']}`: {e['error']}" for e in s["errors"]]
+        L += ["", tr("## Errores de acceso"), ""] + [f"- `{e['path']}`: {e['error']}" for e in s["errors"]]
     return "\n".join(L) + "\n"
 
 

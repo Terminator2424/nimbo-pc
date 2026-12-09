@@ -4,6 +4,7 @@ Solo escribe en una carpeta nueva/vacía o en un laboratorio previo (tiene marca
 """
 
 from __future__ import annotations
+from .i18n import tr
 
 import os
 import random
@@ -22,9 +23,11 @@ def create_lab(path: str | Path, force: bool = False, seed: int = 42) -> dict[st
     root = Path(path)
     if root.exists() and any(root.iterdir()):
         if not (root / MARKER).exists():
-            raise LabError(f"{root} no está vacía y no es un laboratorio de Nimbo. Elige una carpeta nueva.")
+            raise LabError(
+                tr("{root} no está vacía y no es un laboratorio de Nimbo. Elige una carpeta nueva.", root=root)
+            )
         if not force:
-            raise LabError(f"{root} ya es un laboratorio. Usa --force para recrearlo.")
+            raise LabError(tr("{root} ya es un laboratorio. Usa --force para recrearlo.", root=root))
         shutil.rmtree(root)
     root.mkdir(parents=True, exist_ok=True)
     (root / MARKER).write_text("Carpeta de pruebas de Nimbo. Se puede borrar.\n", encoding="utf-8")

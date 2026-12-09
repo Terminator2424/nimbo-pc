@@ -49,6 +49,7 @@ python -m nimbo projects [--all-drives] [--json lista.json]
 python -m nimbo gather [--rename] [--allow-venv] [--yes]
 python -m nimbo watch [--apply]
 python -m nimbo teach|rules|learn       reglas propias y aprendizaje
+python -m nimbo lang [es|en]             ver o cambiar el idioma
 python -m nimbo pin RUTA [--remove|--list]   fijar un archivo o carpeta: Nimbo nunca lo mueve (o clic derecho → «Fijar en Nimbo»)
 python -m nimbo ai-connect                        pegar la API key de Gemini: se valida y queda lista
 python -m nimbo ai-config [--provider gemini|local] [--revoke]   ver o cambiar la IA
@@ -58,6 +59,10 @@ python -m nimbo scan | dupes | programs | report | all   inventario de solo lect
 python -m nimbo theme [--preset rose] [--mode dark]   cambia colores de la ventana
 python -m nimbo doctor | games | autostart on|off|status | lab RUTA
 ```
+
+## Idioma / Language
+
+Nimbo está en **español** e **inglés**. El instalador te deja elegir (por defecto usa el idioma de Windows) y después puedes cambiarlo en *Ajustes → Idioma / Language* o con `Nimbo-cli lang en`. Nimbo is available in **Spanish** and **English**: pick one in the installer and switch any time in *Settings → Idioma / Language* or with `Nimbo-cli lang en`.
 
 ## Fijar archivos (que Nimbo nunca los mueva)
 

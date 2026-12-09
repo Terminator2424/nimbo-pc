@@ -12,6 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from collections.abc import Callable
 
+from .i18n import tr
 from .classifier import Layout, build_plan
 from .journal import apply_plan
 from .learning import detect_corrections, load_rules
@@ -56,27 +57,47 @@ def watch(
                 state = (len(plan.moves), len(plan.skipped), do_apply)
                 if state != last_state:  # solo avisa cuando algo cambia (no cada 30 s)
                     last_state = state
-                    modo = "moviendo de verdad" if do_apply else "SOLO SIMULACIÓN (nada se mueve)"
+                    modo = tr("moviendo de verdad") if do_apply else tr("SOLO SIMULACIÓN (nada se mueve)")
                     log(
-                        f"[{stamp}] Revisé las carpetas: {len(plan.moves)} por mover, "
-                        f"{len(plan.skipped)} se quedan quietos · {modo}"
+                        tr(
+                            "[{stamp}] Revisé las carpetas: {v0} por mover, {v1} se quedan quietos · {modo}",
+                            stamp=stamp,
+                            v0=len(plan.moves),
+                            v1=len(plan.skipped),
+                            modo=modo,
+                        )
                     )
                     if not do_apply:
                         for m in plan.moves:
-                            log(f"[{stamp}]   (simulación) {os.path.basename(m.src)} → {_tail(m.dst)}  [{m.reason}]")
+                            log(
+                                tr(
+                                    "[{stamp}]   (simulación) {v0} → {v1}  [{v2}]",
+                                    stamp=stamp,
+                                    v0=os.path.basename(m.src),
+                                    v1=_tail(m.dst),
+                                    v2=m.reason,
+                                )
+                            )
                 if plan.moves and do_apply:
                     r = apply_plan(conn, plan, layout, protection, inbox, kind="watch")
                     last_state = None  # tras mover, vuelve a resumir
                     log(
-                        f"[{stamp}] movidos {r.done}, a cuarentena {r.quarantined}, "
-                        f"omitidos {len(r.skipped)}, fallidos {len(r.failed)} (lote {r.batch_id})"
+                        tr(
+                            "[{stamp}] movidos {v0}, a cuarentena {v1}, omitidos {v2}, fallidos {v3} (lote {v4})",
+                            stamp=stamp,
+                            v0=r.done,
+                            v1=r.quarantined,
+                            v2=len(r.skipped),
+                            v3=len(r.failed),
+                            v4=r.batch_id,
+                        )
                     )
                     for f in r.failed:
                         log(f"[{stamp}]   fallo: {f}")
                     if notify and (r.done or r.quarantined):
-                        notify(f"Moví {r.done + r.quarantined} archivo(s). Puedes deshacerlo en Historial.")
+                        notify(tr("Moví {v0} archivo(s). Puedes deshacerlo en Historial.", v0=r.done + r.quarantined))
             except Exception as e:  # el vigilante nunca debe morirse por un error puntual
-                log(f"[{stamp}] error en este ciclo (sigo vigilando): {e}")
+                log(tr("[{stamp}] error en este ciclo (sigo vigilando): {e}", stamp=stamp, e=e))
             if (max_cycles is None or cycles < max_cycles) and not should_stop():
                 sleep(interval)
     except KeyboardInterrupt:

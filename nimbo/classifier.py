@@ -22,6 +22,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import config as cfg
+from .i18n import tr
 from .pathutil import clean_path, is_under, norm
 from .learning import match_rule
 from .protect import Protection
@@ -125,41 +126,41 @@ def decide(name: str, mtime_ns: int, layout: Layout, inbox_kind: str):
     L = layout
     if cat == "imagenes":
         if ext in (".svg", ".ico"):
-            return None, "recurso gráfico, no es una foto", 0, cat
+            return None, tr("recurso gráfico, no es una foto"), 0, cat
         if hint == "captura":
-            return L.pictures / "Capturas" / ym, "nombre de captura de pantalla", 0.95, cat
+            return L.pictures / "Capturas" / ym, tr("nombre de captura de pantalla"), 0.95, cat
         if hint == "whatsapp":
-            return L.pictures / "WhatsApp" / ym, "nombre típico de WhatsApp", 0.95, cat
+            return L.pictures / "WhatsApp" / ym, tr("nombre típico de WhatsApp"), 0.95, cat
         if hint == "camara":
-            return L.pictures / "Fotos" / y / ym, "nombre típico de cámara", 0.9, cat
-        return L.pictures / "Otras imágenes" / y, "imagen sin origen claro", 0.7, cat
+            return L.pictures / "Fotos" / y / ym, tr("nombre típico de cámara"), 0.9, cat
+        return L.pictures / "Otras imágenes" / y, tr("imagen sin origen claro"), 0.7, cat
     if cat == "videos":
         if hint == "whatsapp":
-            return L.videos / "WhatsApp" / ym, "nombre típico de WhatsApp", 0.95, cat
-        return L.videos / y, "extensión de video", 0.85, cat
+            return L.videos / "WhatsApp" / ym, tr("nombre típico de WhatsApp"), 0.95, cat
+        return L.videos / y, tr("extensión de video"), 0.85, cat
     if cat == "musica":
-        return L.music / "Sin clasificar", "extensión de audio (artista/álbum llega en la Fase 5)", 0.8, cat
+        return L.music / "Sin clasificar", tr("extensión de audio (artista/álbum llega en la Fase 5)"), 0.8, cat
     if cat == "documentos":
         if ext == ".pdf":
-            return L.documents / "PDFs" / y, "extensión .pdf", 0.9, cat
+            return L.documents / "PDFs" / y, tr("extensión .pdf"), 0.9, cat
         if ext in (".epub", ".mobi"):
-            return L.documents / "Libros", "libro electrónico", 0.85, cat
+            return L.documents / "Libros", tr("libro electrónico"), 0.85, cat
         return L.documents / "Textos", f"documento {ext}", 0.8, cat
     if cat == "hojas_de_calculo":
-        return L.documents / "Hojas de cálculo", f"hoja de cálculo {ext}", 0.85, cat
+        return L.documents / "Hojas de cálculo", tr("hoja de cálculo {ext}", ext=ext), 0.85, cat
     if cat == "presentaciones":
-        return L.documents / "Presentaciones", f"presentación {ext}", 0.85, cat
+        return L.documents / "Presentaciones", tr("presentación {ext}", ext=ext), 0.85, cat
     if cat == "comprimidos":
-        return L.downloads / "Comprimidos", f"archivo comprimido {ext}", 0.8, cat
+        return L.downloads / "Comprimidos", tr("archivo comprimido {ext}", ext=ext), 0.8, cat
     if cat == "ejecutables":
         if inbox_kind != "downloads":
-            return None, "ejecutable en el Escritorio: puede ser un programa", 0, cat
+            return None, tr("ejecutable en el Escritorio: puede ser un programa"), 0, cat
         if ext in (".exe", ".msi", ".msix", ".appx", ".apk"):
-            return L.downloads / "Instaladores", f"instalador {ext} en Descargas", 0.8, cat
-        return None, "script: se revisa a mano", 0, cat
+            return L.downloads / "Instaladores", tr("instalador {ext} en Descargas", ext=ext), 0.8, cat
+        return None, tr("script: se revisa a mano"), 0, cat
     if cat == "temporales":
-        return None, "descarga incompleta o temporal", 0, cat
-    return None, f"sin regla clara ({cat}): se revisa a mano", 0, cat
+        return None, tr("descarga incompleta o temporal"), 0, cat
+    return None, tr("sin regla clara ({cat}): se revisa a mano", cat=cat), 0, cat
 
 
 def _inbox_kind(inbox: Path, layout: Layout) -> str:
@@ -197,13 +198,13 @@ def build_plan(
             try:
                 entries = list(os.scandir(cur))  # NOSONAR
             except OSError as exc:
-                skip(cur, f"no se pudo leer: {exc}")
+                skip(cur, tr("no se pudo leer: {exc}", exc=exc))
                 continue
             for e in entries:
                 full = os.path.join(cur, e.name)
                 try:
                     if _is_link(e):
-                        skip(full, "enlace simbólico o unión: no se sigue")
+                        skip(full, tr("enlace simbólico o unión: no se sigue"))
                         continue
                     if e.is_dir(follow_symlinks=False):
                         if (
@@ -219,23 +220,23 @@ def build_plan(
                         continue
                     st = e.stat(follow_symlinks=False)
                 except OSError as err:
-                    skip(full, f"no se pudo leer: {err}")
+                    skip(full, tr("no se pudo leer: {err}", err=err))
                     continue
                 if getattr(st, "st_file_attributes", 0) & _CLOUD_MASK:
-                    skip(full, "solo en la nube (moverlo lo descargaría)")
+                    skip(full, tr("solo en la nube (moverlo lo descargaría)"))
                     continue
                 why = protection.blocked_reason(full, str(box))
                 if why:
                     skip(full, why)
                     continue
                 if now - st.st_mtime_ns / 1e9 < settle_seconds:
-                    skip(full, "muy reciente: puede estar descargándose o en uso")
+                    skip(full, tr("muy reciente: puede estar descargándose o en uso"))
                     continue
                 rule_dest = match_rule(rules, e.name) if rules else None
                 if rule_dest:
                     dst_dir, reason, conf, cat = (
                         Path(rule_dest),
-                        "regla tuya o aprendida de tus correcciones",
+                        tr("regla tuya o aprendida de tus correcciones"),
                         0.95,
                         classify(e.name)[1],
                     )

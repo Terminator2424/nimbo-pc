@@ -5,6 +5,7 @@ Los colores son pares (claro, oscuro): la ventana cambia sola con el modo del si
 """
 
 from __future__ import annotations
+from .i18n import tr
 
 import re
 from dataclasses import dataclass
@@ -47,11 +48,11 @@ def save(accent: str | None = None, mode: str | None = None, reset: bool = False
     cur = {"accent": DEFAULT_ACCENT, "mode": "system"} if reset else load()
     if accent is not None:
         if not valid_hex(accent):
-            raise ValueError("El color debe ser #RRGGBB, por ejemplo #FF2D55")
+            raise ValueError(tr("El color debe ser #RRGGBB, por ejemplo #FF2D55"))
         cur["accent"] = accent.upper()
     if mode is not None:
         if mode not in MODES:
-            raise ValueError(f"El modo debe ser uno de: {', '.join(MODES)}")
+            raise ValueError(tr("El modo debe ser uno de: {v0}", v0=", ".join(MODES)))
         cur["mode"] = mode
     cfg.save_user_config({"theme": cur})
     return cur
