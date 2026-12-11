@@ -13,7 +13,7 @@ dependencies = []          # el núcleo usa solo la biblioteca estándar
 
 [project.optional-dependencies]
 ui = ["customtkinter>=5.2,<7", "pystray>=0.19.5", "pillow>=13,<14"]
-pdf = ["pypdf>=7.1.1"]
+pdf = ["pypdf>=7.3.1"]
 dev = ["ruff", "mypy", "bandit", "coverage", "pip-audit", "pyinstaller", "cyclonedx-bom"]
 
 [project.scripts]
